@@ -1,4 +1,4 @@
-# LinkSentinel
+# LinkSentinel - Internal Link and Broken Link Scanner
 
 > Scan your WordPress site's internal links for redirects and broken destinations — auto-fix permanent redirects, queue the rest for review.
 

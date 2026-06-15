@@ -1,8 +1,8 @@
 <?php
 /**
- * Plugin Name:       LinkSentinel
+ * Plugin Name:       LinkSentinel - Internal Link and Broken Link Scanner
  * Description:       Scan internal links for redirects & breakage. Auto-fix 301/308 permanently redirected links; queue 302/307 and broken links for review. Includes a dashboard with progress indicators, automatic scheduled scans, and CSV export for resolved links.
- * Version:           5.6
+ * Version:           5.8
  * Author:            Pragmatic Bear
  * Author URI:        https://www.pragmaticbear.com
  * Requires at least: 5.8
@@ -27,7 +27,7 @@ defined('ABSPATH') || die('No direct access allowed.');
 
 // Define a version constant for internal use.
 if (!defined('LINKSENTINEL_VERSION')) {
-    define('LINKSENTINEL_VERSION', '5.6');
+    define('LINKSENTINEL_VERSION', '5.8');
 }
 
 // Define DB version constant

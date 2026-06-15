@@ -109,24 +109,24 @@ class Link_Sentinel
         $this->loader->add_action('admin_menu', $plugin_admin, 'remove_legacy_menus', 999);
 
         // Settings
-        $this->loader->add_action('admin_post_rfx_save_settings', $plugin_admin, 'save_settings');
+        $this->loader->add_action('admin_post_link_sentinel_save_settings', $plugin_admin, 'save_settings');
 
         // Clear table actions
-        $this->loader->add_action('admin_post_rfx_clear_pending_redirects', $plugin_admin, 'clear_pending_redirects');
-        $this->loader->add_action('admin_post_rfx_clear_resolved_links', $plugin_admin, 'clear_resolved_links');
-        $this->loader->add_action('admin_post_rfx_clear_broken_links', $plugin_admin, 'clear_broken_links');
+        $this->loader->add_action('admin_post_link_sentinel_clear_pending_redirects', $plugin_admin, 'clear_pending_redirects');
+        $this->loader->add_action('admin_post_link_sentinel_clear_resolved_links', $plugin_admin, 'clear_resolved_links');
+        $this->loader->add_action('admin_post_link_sentinel_clear_broken_links', $plugin_admin, 'clear_broken_links');
 
         // Export
-        $this->loader->add_action('admin_post_rfx_export_resolved_csv', $plugin_admin, 'export_resolved_csv');
+        $this->loader->add_action('admin_post_link_sentinel_export_resolved_csv', $plugin_admin, 'export_resolved_csv');
 
         // AJAX
-        $this->loader->add_action('wp_ajax_rfx_start_scan', 'Link_Sentinel_Ajax', 'start_scan');
-        $this->loader->add_action('wp_ajax_rfx_step_scan', 'Link_Sentinel_Ajax', 'step_scan');
-        $this->loader->add_action('wp_ajax_rfx_scan_status', 'Link_Sentinel_Ajax', 'scan_status');
-        $this->loader->add_action('wp_ajax_rfx_resolve_link', 'Link_Sentinel_Ajax', 'resolve_link');
-        $this->loader->add_action('wp_ajax_rfx_test_db_connection', 'Link_Sentinel_Ajax', 'test_db_connection');
-        $this->loader->add_action('wp_ajax_rfx_resolve_all', 'Link_Sentinel_Ajax', 'resolve_all');
-        $this->loader->add_action('wp_ajax_rfx_change_link', 'Link_Sentinel_Ajax', 'change_link');
+        $this->loader->add_action('wp_ajax_link_sentinel_start_scan', 'Link_Sentinel_Ajax', 'start_scan');
+        $this->loader->add_action('wp_ajax_link_sentinel_step_scan', 'Link_Sentinel_Ajax', 'step_scan');
+        $this->loader->add_action('wp_ajax_link_sentinel_scan_status', 'Link_Sentinel_Ajax', 'scan_status');
+        $this->loader->add_action('wp_ajax_link_sentinel_resolve_link', 'Link_Sentinel_Ajax', 'resolve_link');
+        $this->loader->add_action('wp_ajax_link_sentinel_test_db_connection', 'Link_Sentinel_Ajax', 'test_db_connection');
+        $this->loader->add_action('wp_ajax_link_sentinel_resolve_all', 'Link_Sentinel_Ajax', 'resolve_all');
+        $this->loader->add_action('wp_ajax_link_sentinel_change_link', 'Link_Sentinel_Ajax', 'change_link');
     }
 
     /**
@@ -153,7 +153,7 @@ class Link_Sentinel
         require_once plugin_dir_path(dirname(__FILE__)) . 'includes/class-link-sentinel-activator.php';
         $this->loader->add_filter('cron_schedules', 'Link_Sentinel_Activator', 'add_cron_schedules');
 
-        $this->loader->add_action('rfx_scheduled_scan', 'Link_Sentinel_Scanner', 'handle_scheduled_scan');
+        $this->loader->add_action('link_sentinel_scheduled_scan', 'Link_Sentinel_Scanner', 'handle_scheduled_scan');
 
         // Activate the plugin for newly created sites on multisite networks.
         $this->loader->add_action('wp_initialize_site', $this, 'activate_new_site', 10, 1);
@@ -187,7 +187,7 @@ class Link_Sentinel
      */
     public function check_db_version()
     {
-        if (get_option('rfx_db_version') !== (defined('LINKSENTINEL_DB_VERSION') ? LINKSENTINEL_DB_VERSION : '7')) {
+        if (get_option('link_sentinel_db_version') !== (defined('LINKSENTINEL_DB_VERSION') ? LINKSENTINEL_DB_VERSION : '7')) {
             require_once plugin_dir_path(dirname(__FILE__)) . 'includes/class-link-sentinel-activator.php';
             Link_Sentinel_Activator::activate();
         }

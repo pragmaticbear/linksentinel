@@ -1,10 +1,10 @@
-=== LinkSentinel ===
+=== LinkSentinel - Internal Link and Broken Link Scanner ===
 Contributors: pragmaticbear
 Tags: links, redirects, broken links, 301, 302
 Requires at least: 5.8
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 5.6
+Stable tag: 5.8
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -38,9 +38,17 @@ Yes. Go to **Tools &rarr; LinkSentinel &rarr; Settings** and uncheck "Enable aut
 
 == Changelog ==
 
+= 5.8 =
+* **Naming**: Renamed all stored options, transients, the custom database table, cron events, AJAX/admin-post actions, nonces, and the localized admin script object to the unique `link_sentinel_` / `LinkSentinel` prefix. Existing installs begin with a fresh scan history; re-run a scan to repopulate.
+* **Developer**: Removed the legacy hook aliases retained in 5.6 — use the `link_sentinel_*` names.
+* **Compliance**: Removed runtime `error_reporting()` adjustments in the scanner.
+
+= 5.7 =
+* Renamed the plugin to "LinkSentinel - Internal Link and Broken Link Scanner" for a clearer, more descriptive listing. No functional changes.
+
 = 5.6 =
 * **Compliance**: Addressed WordPress Plugin Check findings — escaped remaining admin output, added translators comments and ordered i18n placeholders, and unslashed/sanitized all request input.
-* **Developer**: Public hooks renamed from `rfx_*` to `link_sentinel_*` (e.g. `link_sentinel_follow_external_redirects`). The old `rfx_*` names still work but are deprecated and will be removed in a future release.
+* **Developer**: Public hooks renamed to the `link_sentinel_*` prefix (e.g. `link_sentinel_follow_external_redirects`); legacy aliases were retained for back-compat (removed in 5.8).
 * **Developer**: Debug logging is now only written when `WP_DEBUG` is enabled.
 * Removed the manual `load_plugin_textdomain()` call; WordPress loads translations automatically.
 
@@ -76,7 +84,7 @@ Yes. Go to **Tools &rarr; LinkSentinel &rarr; Settings** and uncheck "Enable aut
 
 = 4.4 - 2025-11-17 =
 * Added: A throttled mode for hosts with strict rate limits — single-item batches, longer pacing, and tighter server-side throttles to prevent 429 errors.
-* Added: Resolve All diagnostics (browser console + `rfxTestDbConnection()`) for fast root-cause analysis.
+* Added: Resolve All diagnostics in the browser console for fast root-cause analysis.
 * Improved: Resolve All batching now self-tunes based on step durations and memory ceilings; logging hardened with safer output buffering.
 * Updated: Documentation and admin UI messaging for the throttled workflow and recommended troubleshooting steps.
 

@@ -115,13 +115,13 @@ class Link_Sentinel_Resolved_Links_List_Table extends WP_List_Table
     public function prepare_items()
     {
         global $wpdb;
-        $table_name = $wpdb->prefix . 'rfx_link_monitor';
+        $table_name = $wpdb->prefix . 'link_sentinel_link_monitor';
         $per_page = 20;
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only sort order for display; no state is changed.
         $raw_order = isset( $_GET['order'] ) ? sanitize_text_field( wp_unslash( $_GET['order'] ) ) : '';
         $order     = ( 'asc' === strtolower( $raw_order ) ) ? 'ASC' : 'DESC';
         $current_page = $this->get_pagenum();
-        $last_started = get_option('rfx_scan_last_started');
+        $last_started = get_option('link_sentinel_scan_last_started');
         // The scope clause is built exclusively from the literal SQL fragments
         // below; user input only ever enters the query via placeholders.
         $scope_sql = '';
@@ -209,7 +209,7 @@ class Link_Sentinel_Pending_Links_List_Table extends WP_List_Table
     public function prepare_items()
     {
         global $wpdb;
-        $table_name = $wpdb->prefix . 'rfx_link_monitor';
+        $table_name = $wpdb->prefix . 'link_sentinel_link_monitor';
         $per_page = 20;
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only sort order for display; no state is changed.
         $raw_order = isset( $_GET['order'] ) ? sanitize_text_field( wp_unslash( $_GET['order'] ) ) : '';
@@ -255,9 +255,9 @@ class Link_Sentinel_Pending_Links_List_Table extends WP_List_Table
         // Only show a resolve action if we have a final URL to replace with.
         if (!empty($item['final_url'])) {
             // Use a global nonce for all rows; verification happens server side.
-            $nonce = wp_create_nonce('rfx_resolve_link_nonce');
+            $nonce = wp_create_nonce('link_sentinel_resolve_link_nonce');
             $actions['resolve'] = sprintf(
-                '<a href="#" class="rfx-resolve-link" data-id="%1$s" data-nonce="%2$s">%3$s</a>',
+                '<a href="#" class="link-sentinel-resolve-link" data-id="%1$s" data-nonce="%2$s">%3$s</a>',
                 esc_attr($item['id']),
                 esc_attr($nonce),
                 esc_html__('Resolve Now', 'linksentinel')
@@ -351,9 +351,9 @@ class Link_Sentinel_Broken_Links_List_Table extends WP_List_Table
      */
     public function column_change($item)
     {
-        $nonce = wp_create_nonce('rfx_change_link_nonce');
+        $nonce = wp_create_nonce('link_sentinel_change_link_nonce');
         return sprintf(
-            '<a href="#" class="rfx-change-inline" data-id="%1$s" data-nonce="%2$s" data-original-url="%3$s">%4$s</a>',
+            '<a href="#" class="link-sentinel-change-inline" data-id="%1$s" data-nonce="%2$s" data-original-url="%3$s">%4$s</a>',
             esc_attr($item['id']),
             esc_attr($nonce),
             esc_attr($item['original_url']),
@@ -363,7 +363,7 @@ class Link_Sentinel_Broken_Links_List_Table extends WP_List_Table
     public function prepare_items()
     {
         global $wpdb;
-        $table_name = $wpdb->prefix . 'rfx_link_monitor';
+        $table_name = $wpdb->prefix . 'link_sentinel_link_monitor';
         $per_page = 20;
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only sort order for display; no state is changed.
         $raw_order = isset( $_GET['order'] ) ? sanitize_text_field( wp_unslash( $_GET['order'] ) ) : '';

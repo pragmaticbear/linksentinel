@@ -41,11 +41,11 @@
         let activeTab = $( '.nav-tab-wrapper a.nav-tab-active' ).attr( 'href' ) || null;
 
         // Scan button handler and batch processing utilities.
-        const $scanBtn = $( '#rfx-start-scan' );
-        const $feedback = $( '#rfx-scan-feedback' );
-        const $statusBox = $( '#rfx-scan-status' );
-        const $statusText = $( '#rfx-scan-status-text' );
-        const $progressBar = $( '#rfx-scan-progress' );
+        const $scanBtn = $( '#link-sentinel-start-scan' );
+        const $feedback = $( '#link-sentinel-scan-feedback' );
+        const $statusBox = $( '#link-sentinel-scan-status' );
+        const $statusText = $( '#link-sentinel-scan-status-text' );
+        const $progressBar = $( '#link-sentinel-scan-progress' );
         const $statusSpinner = $statusBox.find( '.spinner' );
         const $statusHeading = $statusBox.find( 'strong' );
         const STEP_DELAY = 250;
@@ -78,17 +78,17 @@
             const running   = !! data.running;
 
             if ( running ) {
-                $statusHeading.text( window.RFXAdmin && RFXAdmin.labels && RFXAdmin.labels.inProgress ? RFXAdmin.labels.inProgress : 'Scan in progress' );
+                $statusHeading.text( window.LinkSentinelAdmin && LinkSentinelAdmin.labels && LinkSentinelAdmin.labels.inProgress ? LinkSentinelAdmin.labels.inProgress : 'Scan in progress' );
                 setSpinnerActive( true );
                 $statusBox.show();
             } else if ( awaitingReload ) {
-                $statusHeading.text( window.RFXAdmin && RFXAdmin.labels && RFXAdmin.labels.completed ? RFXAdmin.labels.completed : 'Scan complete' );
+                $statusHeading.text( window.LinkSentinelAdmin && LinkSentinelAdmin.labels && LinkSentinelAdmin.labels.completed ? LinkSentinelAdmin.labels.completed : 'Scan complete' );
                 setSpinnerActive( false );
                 $statusBox.show();
             } else {
                 setSpinnerActive( false );
                 $statusBox.hide();
-                $statusHeading.text( window.RFXAdmin && RFXAdmin.labels && RFXAdmin.labels.inProgress ? RFXAdmin.labels.inProgress : 'Scan in progress' );
+                $statusHeading.text( window.LinkSentinelAdmin && LinkSentinelAdmin.labels && LinkSentinelAdmin.labels.inProgress ? LinkSentinelAdmin.labels.inProgress : 'Scan in progress' );
                 $statusText.text( '' );
                 $progressBar.css( 'width', '0' );
                 return;
@@ -131,13 +131,13 @@
             stepInFlight = true;
             clearStepTimer();
             $.ajax( {
-                url: ( window.RFXAdmin && RFXAdmin.ajax_url ) || ajaxurl,
+                url: ( window.LinkSentinelAdmin && LinkSentinelAdmin.ajax_url ) || ajaxurl,
                 method: 'POST',
                 dataType: 'json',
                 data: {
-                    action: 'rfx_step_scan',
+                    action: 'link_sentinel_step_scan',
                     token: scanToken,
-                    _ajax_nonce: ( window.RFXAdmin && RFXAdmin.nonce ) || '',
+                    _ajax_nonce: ( window.LinkSentinelAdmin && LinkSentinelAdmin.nonce ) || '',
                 },
             } ).done( function ( res ) {
                 stepInFlight = false;
@@ -167,7 +167,7 @@
                 console.error( '  Status Text:', textStatus );
                 console.error( '  Error Thrown:', errorThrown );
                 console.error( '  Response Text:', jqXHR.responseText );
-                console.error( '  Action: rfx_step_scan' );
+                console.error( '  Action: link_sentinel_step_scan' );
                 console.error( '  Token:', scanToken );
                 $feedback.text( 'Batch request failed.' );
                 handleStepFailure();
@@ -210,7 +210,7 @@
                 pollTimer = null;
             }
             setSpinnerActive( false );
-            $statusHeading.text( window.RFXAdmin && RFXAdmin.labels && RFXAdmin.labels.completed ? RFXAdmin.labels.completed : 'Scan complete' );
+            $statusHeading.text( window.LinkSentinelAdmin && LinkSentinelAdmin.labels && LinkSentinelAdmin.labels.completed ? LinkSentinelAdmin.labels.completed : 'Scan complete' );
             updateUI( $.extend( { running: false }, payload || {} ) );
             $statusBox.show();
             $statusText.text( ' Scan completed! Updating results…' );
@@ -243,12 +243,12 @@
 
         function pollStatusOnce( cb ) {
             $.ajax( {
-                url: ( window.RFXAdmin && RFXAdmin.ajax_url ) || ajaxurl,
+                url: ( window.LinkSentinelAdmin && LinkSentinelAdmin.ajax_url ) || ajaxurl,
                 method: 'POST',
                 dataType: 'json',
                 data: {
-                    action: 'rfx_scan_status',
-                    _ajax_nonce: ( window.RFXAdmin && RFXAdmin.nonce ) || '',
+                    action: 'link_sentinel_scan_status',
+                    _ajax_nonce: ( window.LinkSentinelAdmin && LinkSentinelAdmin.nonce ) || '',
                 },
             } ).done( function ( res ) {
                 if ( res && res.success ) {
@@ -263,7 +263,7 @@
                 console.error( '  Status Text:', textStatus );
                 console.error( '  Error Thrown:', errorThrown );
                 console.error( '  Response Text:', jqXHR.responseText );
-                console.error( '  Action: rfx_scan_status' );
+                console.error( '  Action: link_sentinel_scan_status' );
             } );
         }
 
@@ -298,12 +298,12 @@
             $feedback.text( 'Starting...' ).show();
             $statusBox.show();
             $.ajax( {
-                url: ( window.RFXAdmin && RFXAdmin.ajax_url ) || ajaxurl,
+                url: ( window.LinkSentinelAdmin && LinkSentinelAdmin.ajax_url ) || ajaxurl,
                 method: 'POST',
                 dataType: 'json',
                 data: {
-                    action: 'rfx_start_scan',
-                    _ajax_nonce: ( window.RFXAdmin && RFXAdmin.nonce ) || '',
+                    action: 'link_sentinel_start_scan',
+                    _ajax_nonce: ( window.LinkSentinelAdmin && LinkSentinelAdmin.nonce ) || '',
                 },
             } ).done( function ( res ) {
                 if ( res && res.success ) {
@@ -334,7 +334,7 @@
                 console.error( '  Status Text:', textStatus );
                 console.error( '  Error Thrown:', errorThrown );
                 console.error( '  Response Text:', jqXHR.responseText );
-                console.error( '  Action: rfx_start_scan' );
+                console.error( '  Action: link_sentinel_start_scan' );
                 $feedback.text( 'Server error.' );
                 scanStarting = false;
                 $scanBtn.prop( 'disabled', false );
@@ -387,9 +387,9 @@
         } )();
 
         // Diagnostic function to test database connection
-        window.rfxTestDbConnection = function() {
+        window.linkSentinelTestDbConnection = function() {
             console.log('[LinkSentinel] Testing database connection...');
-            const nonce = ( window.RFXAdmin && RFXAdmin.nonce ) || '';
+            const nonce = ( window.LinkSentinelAdmin && LinkSentinelAdmin.nonce ) || '';
 
             if (!nonce) {
                 console.error('[LinkSentinel] No nonce found. Make sure you are on the LinkSentinel admin page.');
@@ -397,11 +397,11 @@
             }
 
             $.ajax({
-                url: (window.RFXAdmin && RFXAdmin.ajax_url) || ajaxurl,
+                url: (window.LinkSentinelAdmin && LinkSentinelAdmin.ajax_url) || ajaxurl,
                 method: 'POST',
                 dataType: 'json',
                 data: {
-                    action: 'rfx_test_db_connection',
+                    action: 'link_sentinel_test_db_connection',
                     _ajax_nonce: nonce
                 }
             }).done(function(res) {
@@ -434,11 +434,11 @@
          * Resolve all pending redirects at once.  When the user clicks the
          * "Resolve All" button above the pending table, we gather the nonce
          * from the button’s data attribute and send an AJAX request to
-         * rfx_resolve_all.  On success the page reloads to reflect the
+         * link_sentinel_resolve_all.  On success the page reloads to reflect the
          * newly resolved items.
          */
-        const resolveAllBatchSetting = parseInt( ( window.RFXAdmin && window.RFXAdmin.resolve_all_batch ), 10 );
-        const resolveAllDelaySetting = parseInt( ( window.RFXAdmin && window.RFXAdmin.resolve_all_delay ), 10 );
+        const resolveAllBatchSetting = parseInt( ( window.LinkSentinelAdmin && window.LinkSentinelAdmin.resolve_all_batch ), 10 );
+        const resolveAllDelaySetting = parseInt( ( window.LinkSentinelAdmin && window.LinkSentinelAdmin.resolve_all_delay ), 10 );
         const RESOLVE_ALL_BATCH = ( ! isNaN( resolveAllBatchSetting ) && resolveAllBatchSetting > 0 )
             ? resolveAllBatchSetting
             : 5;
@@ -583,11 +583,11 @@
             }
             resolveAllState.inFlight = true;
             $.ajax( {
-                url: ( window.RFXAdmin && RFXAdmin.ajax_url ) || ajaxurl,
+                url: ( window.LinkSentinelAdmin && LinkSentinelAdmin.ajax_url ) || ajaxurl,
                 method: 'POST',
                 dataType: 'json',
                 data: {
-                    action: 'rfx_resolve_all',
+                    action: 'link_sentinel_resolve_all',
                     nonce: resolveAllState.nonce,
                     token: resolveAllState.token || '',
                     cursor: resolveAllState.cursor,
@@ -690,7 +690,7 @@
             } );
         }
 
-        $( document ).on( 'click', '#rfx-resolve-all', function ( e ) {
+        $( document ).on( 'click', '#link-sentinel-resolve-all', function ( e ) {
             e.preventDefault();
             const $btn  = $( this );
             const nonce = $btn.data( 'nonce' );
@@ -728,10 +728,10 @@
          * we dynamically replace the link with an inline form.  The form
          * consists of a text input (pre‑filled with the original URL) and
          * a "Change" button.  Submitting the form sends an AJAX request
-         * to rfx_change_link.  On success the page reloads and the item
+         * to link_sentinel_change_link.  On success the page reloads and the item
          * appears in the Resolved list.
          */
-        $( document ).on( 'click', '.rfx-change-inline', function ( e ) {
+        $( document ).on( 'click', '.link-sentinel-change-inline', function ( e ) {
             e.preventDefault();
             const $link   = $( this );
             const id      = $link.data( 'id' );
@@ -742,11 +742,11 @@
             }
             const $td = $link.closest( 'td' );
             // If an editor is already present, do nothing to avoid duplicates.
-            if ( $td.find( '.rfx-change-editor' ).length ) {
+            if ( $td.find( '.link-sentinel-change-editor' ).length ) {
                 return;
             }
             // Build inline editor elements.
-            const $container = $( '<span class="rfx-change-editor" />' );
+            const $container = $( '<span class="link-sentinel-change-editor" />' );
             const $input     = $( '<input type="text" class="regular-text" style="width:65%; margin-right:6px;" />' ).val( origUrl );
             const $button    = $( '<button type="button" class="button button-primary">' + 'Change' + '</button>' );
             // Replace the cell contents with the editor.
@@ -763,11 +763,11 @@
                 // Disable UI during processing.
                 $button.prop( 'disabled', true ).text( 'Changing…' );
                 $.ajax( {
-                    url: ( window.RFXAdmin && RFXAdmin.ajax_url ) || ajaxurl,
+                    url: ( window.LinkSentinelAdmin && LinkSentinelAdmin.ajax_url ) || ajaxurl,
                     method: 'POST',
                     dataType: 'json',
                     data: {
-                        action: 'rfx_change_link',
+                        action: 'link_sentinel_change_link',
                         id: id,
                         nonce: nonce,
                         new_url: newUrl
@@ -797,9 +797,9 @@
         /*
          * Resolve a single pending redirect from the Pending Redirects table.
          * When the user clicks "Resolve Now", we send an AJAX request to
-         * rfx_resolve_link to update the post content with the final URL.
+         * link_sentinel_resolve_link to update the post content with the final URL.
          */
-        $( document ).on( 'click', '.rfx-resolve-link', function ( e ) {
+        $( document ).on( 'click', '.link-sentinel-resolve-link', function ( e ) {
             e.preventDefault();
             const $link = $( this );
             const id    = $link.data( 'id' );
@@ -810,11 +810,11 @@
             // Disable the link to prevent double-clicks.
             $link.css( 'pointer-events', 'none' ).text( 'Resolving…' );
             $.ajax( {
-                url: ( window.RFXAdmin && RFXAdmin.ajax_url ) || ajaxurl,
+                url: ( window.LinkSentinelAdmin && LinkSentinelAdmin.ajax_url ) || ajaxurl,
                 method: 'POST',
                 dataType: 'json',
                 data: {
-                    action: 'rfx_resolve_link',
+                    action: 'link_sentinel_resolve_link',
                     id: id,
                     nonce: nonce
                 },

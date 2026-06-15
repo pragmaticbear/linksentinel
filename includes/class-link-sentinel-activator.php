@@ -21,7 +21,7 @@ class Link_Sentinel_Activator {
 	public static function activate() {
         global $wpdb;
 
-        $table_name      = $wpdb->prefix . 'rfx_link_monitor';
+        $table_name      = $wpdb->prefix . 'link_sentinel_link_monitor';
         $charset_collate = $wpdb->get_charset_collate();
         $sql             = "CREATE TABLE $table_name (
             id bigint(20) NOT NULL AUTO_INCREMENT,
@@ -86,10 +86,10 @@ class Link_Sentinel_Activator {
         } while ( count( $rows ) === $batch_size );
 
         if ( defined( 'LINKSENTINEL_DB_VERSION' ) ) {
-            update_option( 'rfx_db_version', LINKSENTINEL_DB_VERSION );
+            update_option( 'link_sentinel_db_version', LINKSENTINEL_DB_VERSION );
         }
 
-        $settings = get_option( 'rfx_settings' );
+        $settings = get_option( 'link_sentinel_settings' );
         if ( ! is_array( $settings ) ) {
             $settings = [];
         }
@@ -106,10 +106,7 @@ class Link_Sentinel_Activator {
         // Remove deprecated scheduling keys when upgrading.
         unset( $settings['scan_hour'], $settings['scan_minute'] );
 
-        update_option( 'rfx_settings', wp_parse_args( $settings, $defaults ) );
-
-        // Clear any scheduled cron jobs left by legacy versions.
-        wp_clear_scheduled_hook( 'rfx_nightly_scan' );
+        update_option( 'link_sentinel_settings', wp_parse_args( $settings, $defaults ) );
 
         // Ensure custom cron intervals (e.g. 'weekly') are available during
         // activation, before the loader has registered the filter.
@@ -138,13 +135,13 @@ class Link_Sentinel_Activator {
     }
 
     public static function schedule_scans() {
-        $settings = get_option( 'rfx_settings', [] );
+        $settings = get_option( 'link_sentinel_settings', [] );
         $enabled = ! empty( $settings['enable_scheduled_scans'] );
         $frequency = isset( $settings['scan_frequency'] ) ? $settings['scan_frequency'] : 'daily';
         $time = isset( $settings['scan_time'] ) ? $settings['scan_time'] : '02:00';
         
         // Clear existing schedule
-        wp_clear_scheduled_hook( 'rfx_scheduled_scan' );
+        wp_clear_scheduled_hook( 'link_sentinel_scheduled_scan' );
         
         if ( $enabled ) {
             // Parse time (format: HH:MM)
@@ -170,23 +167,13 @@ class Link_Sentinel_Activator {
             // Convert to UTC timestamp for wp_schedule_event
             $next_run_utc = $next_run_dt->getTimestamp();
             
-            wp_schedule_event( $next_run_utc, $frequency, 'rfx_scheduled_scan' );
+            wp_schedule_event( $next_run_utc, $frequency, 'link_sentinel_scheduled_scan' );
         }
     }
 
     public static function deactivate() {
-        wp_clear_scheduled_hook( 'rfx_nightly_scan' );
-        wp_clear_scheduled_hook( 'rfx_scheduled_scan' );
+        wp_clear_scheduled_hook( 'link_sentinel_scheduled_scan' );
         // Remove consolidated scan state.
-        delete_option( 'rfx_manual_scan_state' );
-        // Clean up legacy individual options from prior versions.
-        delete_option( 'rfx_manual_scan_active' );
-        delete_option( 'rfx_manual_scan_processed' );
-        delete_option( 'rfx_manual_scan_total' );
-        delete_option( 'rfx_manual_scan_last_id' );
-        delete_option( 'rfx_manual_scan_token' );
-        delete_option( 'rfx_manual_scan_batch_size' );
-        delete_option( 'rfx_manual_scan_progress_interval' );
-        delete_option( 'rfx_manual_scan_started_at' );
+        delete_option( 'link_sentinel_manual_scan_state' );
     }
 }

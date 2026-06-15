@@ -48,7 +48,7 @@ wp i18n make-pot . languages/link-sentinel.pot --domain=link-sentinel
 - Branch from the default branch and keep PRs focused on a single concern.
 - Describe what changed and why; link the related issue.
 - Bump the version consistently in `link-sentinel.php` (`Version` header and
-  `RFX_VERSION`) and `readme.txt` (`Stable tag`) when a release is warranted, and
+  `LINKSENTINEL_VERSION`) and `readme.txt` (`Stable tag`) when a release is warranted, and
   add a matching `== Changelog ==` entry.
 
 ## License

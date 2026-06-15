@@ -6,11 +6,11 @@
  * styling should live in a build pipeline (e.g., compiled Sass/Tailwind).
  */
 
-#rfx-scan-status .spinner {
+#link-sentinel-scan-status .spinner {
     margin-top: 0;
 }
 
-#rfx-scan-progress {
+#link-sentinel-scan-progress {
     transition: width 0.3s ease;
 }
 
@@ -21,7 +21,7 @@
  * uninterrupted strings (e.g. URLs) to wrap mid-word; `overflow-wrap: anywhere`
  * provides a fallback across modern browsers.
  */
-.rfx-dashboard code,
+.link-sentinel-dashboard code,
 .tab-content code {
     /* Allow code blocks (URLs) to wrap nicely within table cells without
      * overlapping adjacent cells.  Break long strings mid-word and let
@@ -41,12 +41,12 @@
  * Add sufficient bottom margin to the main wrap container and tab content
  * to ensure the footer copyright line is always visible.
  */
-.rfx-dashboard.wrap {
+.link-sentinel-dashboard.wrap {
     margin-bottom: 80px;
     min-height: 400px;
 }
 
-.rfx-dashboard .tab-content {
+.link-sentinel-dashboard .tab-content {
     margin-bottom: 60px;
     padding-bottom: 40px;
     min-height: 300px;
@@ -56,22 +56,22 @@
  * Ensure WP_List_Table instances have proper spacing and don't overflow
  * into the footer area. Add bottom margin to form containers.
  */
-.rfx-dashboard .tab-content form {
+.link-sentinel-dashboard .tab-content form {
     margin-bottom: 50px;
 }
 
 /*
  * Add extra spacing after tables to prevent footer overlap.
  */
-.rfx-dashboard .tab-content .widefat {
+.link-sentinel-dashboard .tab-content .widefat {
     margin-bottom: 30px;
 }
 
 /*
  * Ensure proper clearfix and spacing for the dashboard.
  */
-.rfx-dashboard::after,
-.rfx-dashboard .tab-content::after {
+.link-sentinel-dashboard::after,
+.link-sentinel-dashboard .tab-content::after {
     content: "";
     display: table;
     clear: both;

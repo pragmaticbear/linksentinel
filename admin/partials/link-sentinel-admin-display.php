@@ -13,13 +13,13 @@
 defined( 'ABSPATH' ) || exit;
 
 ?>
-<div class="wrap rfx-dashboard">
+<div class="wrap link-sentinel-dashboard">
     <h1><?php esc_html_e('LinkSentinel', 'linksentinel'); ?></h1>
 
     <?php
     // Last scan information.
-    $link_sentinel_last_started = get_option('rfx_scan_last_started');
-    $link_sentinel_last_type = get_option('rfx_scan_last_type');
+    $link_sentinel_last_started = get_option('link_sentinel_scan_last_started');
+    $link_sentinel_last_type = get_option('link_sentinel_scan_last_type');
     if (!empty($link_sentinel_last_started)) {
         $link_sentinel_type_label = ('manual' === $link_sentinel_last_type) ? __('Manual', 'linksentinel') : __('Automatic', 'linksentinel');
         echo '<p style="margin: 8px 0 16px; color:#50575e;">' . esc_html__('Last scan:', 'linksentinel') . ' ' . esc_html($link_sentinel_last_started) . ' (' . esc_html($link_sentinel_type_label) . ')</p>';
@@ -32,17 +32,17 @@ defined( 'ABSPATH' ) || exit;
         <p><?php esc_html_e('Run a manual scan of your internal links. Results appear below once processing completes.', 'linksentinel'); ?>
         </p>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" id="rfx-start-scan"
+            <button type="button" id="link-sentinel-start-scan"
                 class="button button-primary"><?php esc_html_e('Scan Now', 'linksentinel'); ?></button>
-            <span id="rfx-scan-feedback" style="display:none; margin-left:10px; align-self:center;"></span>
+            <span id="link-sentinel-scan-feedback" style="display:none; margin-left:10px; align-self:center;"></span>
         </div>
         <!-- Progress bar container (hidden by default) -->
-        <div id="rfx-scan-status" class="notice notice-info" style="display:none; padding:10px; margin-top:12px;">
+        <div id="link-sentinel-scan-status" class="notice notice-info" style="display:none; padding:10px; margin-top:12px;">
             <p style="margin:0; display:flex; align-items:center; gap:8px;"><span class="spinner is-active"
                     style="float:none; visibility:visible;"></span><strong><?php esc_html_e('Scan in progress', 'linksentinel'); ?></strong>
-                <span id="rfx-scan-status-text"></span></p>
+                <span id="link-sentinel-scan-status-text"></span></p>
             <div style="background:#e5e5e5; height:8px; border-radius:4px; margin-top:8px; overflow:hidden;">
-                <div id="rfx-scan-progress" style="height:8px; width:0; background:#2271b1;"></div>
+                <div id="link-sentinel-scan-progress" style="height:8px; width:0; background:#2271b1;"></div>
             </div>
         </div>
     </div>
@@ -53,8 +53,8 @@ defined( 'ABSPATH' ) || exit;
      */
     global $wpdb;
     // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Live counts from the plugin's custom table for display.
-    $link_sentinel_pending_count_nav = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(id) FROM {$wpdb->prefix}rfx_link_monitor WHERE resolution_status = %s AND ( http_status < %d OR http_status IS NULL )", 'pending', 400));
-    $link_sentinel_broken_count_nav = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(id) FROM {$wpdb->prefix}rfx_link_monitor WHERE resolution_status = %s AND http_status >= %d", 'pending', 400));
+    $link_sentinel_pending_count_nav = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(id) FROM {$wpdb->prefix}link_sentinel_link_monitor WHERE resolution_status = %s AND ( http_status < %d OR http_status IS NULL )", 'pending', 400));
+    $link_sentinel_broken_count_nav = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(id) FROM {$wpdb->prefix}link_sentinel_link_monitor WHERE resolution_status = %s AND http_status >= %d", 'pending', 400));
     // phpcs:enable
     ?>
     <h2 class="nav-tab-wrapper">
@@ -83,16 +83,16 @@ defined( 'ABSPATH' ) || exit;
         <form method="post">
             <?php
             // Build export URL with nonce for CSV download.
-            $link_sentinel_export_nonce = wp_create_nonce('rfx_export_resolved_csv');
+            $link_sentinel_export_nonce = wp_create_nonce('link_sentinel_export_resolved_csv');
             $link_sentinel_export_url = add_query_arg([
-                'action' => 'rfx_export_resolved_csv',
+                'action' => 'link_sentinel_export_resolved_csv',
                 '_wpnonce' => $link_sentinel_export_nonce,
             ], admin_url('admin-post.php'));
 
             // Nonce and URL for clearing the resolved table.
-            $link_sentinel_clear_nonce = wp_create_nonce('rfx_clear_resolved_links');
+            $link_sentinel_clear_nonce = wp_create_nonce('link_sentinel_clear_resolved_links');
             $link_sentinel_clear_url = add_query_arg([
-                'action' => 'rfx_clear_resolved_links',
+                'action' => 'link_sentinel_clear_resolved_links',
                 '_wpnonce' => $link_sentinel_clear_nonce,
             ], admin_url('admin-post.php'));
             ?>
@@ -119,7 +119,7 @@ defined( 'ABSPATH' ) || exit;
         <form method="post">
             <?php
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Live count from the plugin's custom table for display.
-            $link_sentinel_pending_count = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(id) FROM {$wpdb->prefix}rfx_link_monitor WHERE resolution_status = %s AND final_url <> '' AND ( http_status < %d OR http_status IS NULL )", 'pending', 400));
+            $link_sentinel_pending_count = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(id) FROM {$wpdb->prefix}link_sentinel_link_monitor WHERE resolution_status = %s AND final_url <> '' AND ( http_status < %d OR http_status IS NULL )", 'pending', 400));
             // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display-only success notice; no state is changed.
             if (isset($_GET['pending-cleared']) && '1' === sanitize_text_field(wp_unslash($_GET['pending-cleared']))) {
                 echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__('Pending redirects cleared.', 'linksentinel') . '</p></div>';
@@ -128,17 +128,17 @@ defined( 'ABSPATH' ) || exit;
             <div style="display:flex; justify-content:space-between; align-items:center;">
                 <h3 style="margin-top:10px;"><?php esc_html_e('Pending Redirects', 'linksentinel'); ?></h3>
                 <?php if ($link_sentinel_pending_count > 0):
-                    $link_sentinel_resolve_all_nonce = wp_create_nonce('rfx_resolve_all_nonce');
-                    $link_sentinel_clear_pending_nonce = wp_create_nonce('rfx_clear_pending_redirects');
+                    $link_sentinel_resolve_all_nonce = wp_create_nonce('link_sentinel_resolve_all_nonce');
+                    $link_sentinel_clear_pending_nonce = wp_create_nonce('link_sentinel_clear_pending_redirects');
                     $link_sentinel_clear_pending_url = add_query_arg([
-                        'action' => 'rfx_clear_pending_redirects',
+                        'action' => 'link_sentinel_clear_pending_redirects',
                         '_wpnonce' => $link_sentinel_clear_pending_nonce,
                     ], admin_url('admin-post.php'));
                     ?>
                     <div style="display:flex; gap:8px;">
                         <a href="<?php echo esc_url($link_sentinel_clear_pending_url); ?>" class="button button-secondary"
                             onclick="return confirm('<?php echo esc_js(__('Are you sure you want to clear all pending redirects? This cannot be undone.', 'linksentinel')); ?>');"><?php esc_html_e('Clear Table', 'linksentinel'); ?></a>
-                        <button type="button" id="rfx-resolve-all" class="button button-secondary"
+                        <button type="button" id="link-sentinel-resolve-all" class="button button-secondary"
                             data-nonce="<?php echo esc_attr($link_sentinel_resolve_all_nonce); ?>"
                             data-total="<?php echo esc_attr($link_sentinel_pending_count); ?>"
                             style="margin-bottom:4px;"><?php esc_html_e('Resolve All', 'linksentinel'); ?></button>
@@ -158,7 +158,7 @@ defined( 'ABSPATH' ) || exit;
         <form method="post">
             <?php
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Live count from the plugin's custom table for display.
-            $link_sentinel_broken_count = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(id) FROM {$wpdb->prefix}rfx_link_monitor WHERE resolution_status = %s AND http_status >= %d", 'pending', 400));
+            $link_sentinel_broken_count = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(id) FROM {$wpdb->prefix}link_sentinel_link_monitor WHERE resolution_status = %s AND http_status >= %d", 'pending', 400));
             // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display-only success notice; no state is changed.
             if (isset($_GET['broken-cleared']) && '1' === sanitize_text_field(wp_unslash($_GET['broken-cleared']))) {
                 echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__('Broken links cleared.', 'linksentinel') . '</p></div>';
@@ -167,9 +167,9 @@ defined( 'ABSPATH' ) || exit;
             <div style="display:flex; justify-content:space-between; align-items:center;">
                 <h3 style="margin-top:10px;"><?php esc_html_e('Broken Links', 'linksentinel'); ?></h3>
                 <?php if ($link_sentinel_broken_count > 0):
-                    $link_sentinel_clear_broken_nonce = wp_create_nonce('rfx_clear_broken_links');
+                    $link_sentinel_clear_broken_nonce = wp_create_nonce('link_sentinel_clear_broken_links');
                     $link_sentinel_clear_broken_url = add_query_arg([
-                        'action' => 'rfx_clear_broken_links',
+                        'action' => 'link_sentinel_clear_broken_links',
                         '_wpnonce' => $link_sentinel_clear_broken_nonce,
                     ], admin_url('admin-post.php'));
                     ?>
@@ -194,13 +194,13 @@ defined( 'ABSPATH' ) || exit;
             echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__('Settings updated.', 'linksentinel') . '</p></div>';
         }
         // Fetch current settings to pre-populate form.
-        $link_sentinel_settings = get_option('rfx_settings', []);
+        $link_sentinel_settings = get_option('link_sentinel_settings', []);
         $link_sentinel_current_types = (isset($link_sentinel_settings['post_types']) && is_array($link_sentinel_settings['post_types'])) ? $link_sentinel_settings['post_types'] : ['post', 'page'];
-        $link_sentinel_external_redirects = get_option('rfx_follow_external_redirects', '0');
+        $link_sentinel_external_redirects = get_option('link_sentinel_follow_external_redirects', '0');
         ?>
         <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
-            <?php wp_nonce_field('rfx_save_settings', 'rfx_settings_nonce'); ?>
-            <input type="hidden" name="action" value="rfx_save_settings" />
+            <?php wp_nonce_field('link_sentinel_save_settings', 'link_sentinel_settings_nonce'); ?>
+            <input type="hidden" name="action" value="link_sentinel_save_settings" />
             <table class="form-table" role="presentation">
                 <tbody>
 
@@ -298,7 +298,7 @@ defined( 'ABSPATH' ) || exit;
 
                             <?php
                             // Show next scheduled scan
-                            $link_sentinel_next_scheduled = wp_next_scheduled('rfx_scheduled_scan');
+                            $link_sentinel_next_scheduled = wp_next_scheduled('link_sentinel_scheduled_scan');
                             if ($link_sentinel_next_scheduled) {
                                 // Display in WordPress timezone with timezone abbreviation
                                 $link_sentinel_next_run = wp_date('Y-m-d H:i:s T', $link_sentinel_next_scheduled);

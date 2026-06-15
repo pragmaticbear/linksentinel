@@ -41,9 +41,9 @@ class Link_Sentinel_Admin
         $prefs = Link_Sentinel_Scanner::get_resolve_all_preferences();
 
         wp_enqueue_script('linksentinel-admin', plugin_dir_url(dirname(__FILE__)) . 'assets/js/admin-main.js', ['jquery'], LINKSENTINEL_VERSION, true);
-        wp_localize_script('linksentinel-admin', 'RFXAdmin', [
+        wp_localize_script('linksentinel-admin', 'LinkSentinelAdmin', [
             'ajax_url' => admin_url('admin-ajax.php'),
-            'nonce' => wp_create_nonce('rfx_start_scan_nonce'),
+            'nonce' => wp_create_nonce('link_sentinel_start_scan_nonce'),
             'resolve_all_batch' => $prefs['batch'],
             'resolve_all_delay' => $prefs['delay_ms'],
             'resolve_all_custom' => $prefs['custom'] ? 1 : 0,
@@ -114,8 +114,8 @@ class Link_Sentinel_Admin
             wp_die(esc_html__('Permission denied.', 'linksentinel'));
         }
 
-        $nonce = isset($_POST['rfx_settings_nonce']) ? sanitize_text_field(wp_unslash($_POST['rfx_settings_nonce'])) : '';
-        if (!wp_verify_nonce($nonce, 'rfx_save_settings')) {
+        $nonce = isset($_POST['link_sentinel_settings_nonce']) ? sanitize_text_field(wp_unslash($_POST['link_sentinel_settings_nonce'])) : '';
+        if (!wp_verify_nonce($nonce, 'link_sentinel_save_settings')) {
             wp_die(esc_html__('Invalid nonce.', 'linksentinel'));
         }
 
@@ -177,14 +177,14 @@ class Link_Sentinel_Admin
             'resolve_all_cooldown' => $resolve_all_cooldown,
             'delete_data_on_uninstall' => $delete_data_on_uninstall,
         ];
-        update_option('rfx_settings', $settings);
+        update_option('link_sentinel_settings', $settings);
 
         // Update cron schedule - ensure activator class is loaded
         require_once plugin_dir_path(dirname(__FILE__)) . 'includes/class-link-sentinel-activator.php';
         Link_Sentinel_Activator::schedule_scans();
 
         $follow_external = (isset($_POST['follow_external_redirects']) && (int) $_POST['follow_external_redirects'] === 1) ? '1' : '0';
-        update_option('rfx_follow_external_redirects', $follow_external);
+        update_option('link_sentinel_follow_external_redirects', $follow_external);
 
         // Redirect back to the plugin page with a success flag.
         wp_safe_redirect(add_query_arg('settings-updated', 'true', admin_url('tools.php?page=link-sentinel#settings')));
@@ -197,10 +197,10 @@ class Link_Sentinel_Admin
             wp_die(esc_html__('Permission denied.', 'linksentinel'));
         }
 
-        check_admin_referer('rfx_clear_pending_redirects');
+        check_admin_referer('link_sentinel_clear_pending_redirects');
 
         global $wpdb;
-        $table_name = $wpdb->prefix . 'rfx_link_monitor';
+        $table_name = $wpdb->prefix . 'link_sentinel_link_monitor';
 
         // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Custom table; name built from $wpdb->prefix and a literal.
         $wpdb->query(
@@ -234,9 +234,9 @@ class Link_Sentinel_Admin
             wp_die(esc_html__('Permission denied.', 'linksentinel'));
         }
         // Verify nonce for security.
-        check_admin_referer('rfx_clear_resolved_links');
+        check_admin_referer('link_sentinel_clear_resolved_links');
         global $wpdb;
-        $table_name = $wpdb->prefix . 'rfx_link_monitor';
+        $table_name = $wpdb->prefix . 'link_sentinel_link_monitor';
         // Delete all resolved rows.
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table write.
         $wpdb->delete($table_name, ['resolution_status' => 'resolved'], ['%s']);
@@ -252,10 +252,10 @@ class Link_Sentinel_Admin
             wp_die(esc_html__('Permission denied.', 'linksentinel'));
         }
 
-        check_admin_referer('rfx_clear_broken_links');
+        check_admin_referer('link_sentinel_clear_broken_links');
 
         global $wpdb;
-        $table_name = $wpdb->prefix . 'rfx_link_monitor';
+        $table_name = $wpdb->prefix . 'link_sentinel_link_monitor';
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Custom table; name built from $wpdb->prefix and a literal.
         $wpdb->query($wpdb->prepare("DELETE FROM {$table_name} WHERE resolution_status = %s AND http_status >= %d", 'pending', 400));
 
@@ -279,9 +279,9 @@ class Link_Sentinel_Admin
             wp_die(esc_html__('You do not have permission to access this export.', 'linksentinel'));
         }
         // Verify the nonce to protect against CSRF.
-        check_admin_referer('rfx_export_resolved_csv');
+        check_admin_referer('link_sentinel_export_resolved_csv');
         global $wpdb;
-        $table_name = $wpdb->prefix . 'rfx_link_monitor';
+        $table_name = $wpdb->prefix . 'link_sentinel_link_monitor';
         nocache_headers();
         header('Content-Type: text/csv; charset=utf-8');
         header('Content-Disposition: attachment; filename=resolved-links-' . gmdate('Y-m-d_H-i-s') . '.csv');

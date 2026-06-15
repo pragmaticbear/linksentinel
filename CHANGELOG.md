@@ -5,12 +5,35 @@ All notable changes to LinkSentinel are documented here. This project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The canonical
 WordPress.org changelog lives in [`readme.txt`](readme.txt).
 
+## [5.8]
+
+### Changed
+- Renamed every stored option, transient, custom database table, cron event,
+  AJAX/admin-post action, nonce, and the localized admin script object to the
+  unique `link_sentinel_` / `LinkSentinel` prefix, replacing the short legacy
+  prefix. Existing installs start with a fresh scan history; re-run a scan to
+  repopulate.
+
+### Removed
+- Legacy hook aliases retained in 5.6. Use the `link_sentinel_*` names.
+- Runtime `error_reporting()` adjustments in the scanner; PCRE failures are
+  still detected via `preg_last_error()`.
+- Dead migration and cleanup code for the pre-consolidation per-scan options and
+  the retired nightly-scan cron hook; the consolidated scan-state option is now
+  the only persisted scan progress.
+
+## [5.7]
+
+### Changed
+- Renamed the plugin to "LinkSentinel - Internal Link and Broken Link Scanner"
+  for a clearer, more descriptive listing. No functional changes.
+
 ## [5.6]
 
 ### Changed
-- Public hooks renamed from `rfx_*` to `link_sentinel_*` (e.g.
-  `link_sentinel_follow_external_redirects`). The old `rfx_*` names still fire
-  via `apply_filters_deprecated()` but are deprecated.
+- Public hooks renamed to the `link_sentinel_*` prefix (e.g.
+  `link_sentinel_follow_external_redirects`); legacy aliases were retained for
+  back-compat (removed in 5.8).
 - Global bootstrap and uninstall functions renamed to the `link_sentinel_`
   prefix.
 - Debug logging is now gated behind `WP_DEBUG`.
@@ -75,7 +98,7 @@ WordPress.org changelog lives in [`readme.txt`](readme.txt).
 ### Added
 - A throttled mode for hosts with strict rate limits — single-item batches,
   longer pacing, and tighter server-side throttles to prevent 429 errors.
-- Resolve All diagnostics (browser console + `rfxTestDbConnection()`).
+- Resolve All diagnostics in the browser console.
 
 ### Changed
 - Resolve All batching now self-tunes based on step durations and memory ceilings;

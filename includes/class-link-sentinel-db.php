@@ -28,7 +28,7 @@ class Link_Sentinel_DB {
      */
     public static function log_link_issue( $post_id, $original_url, $final_url, $http_status, $status_message, $resolution_status = 'pending', $resolved_by_user_id = 0 ) {
         global $wpdb;
-        $table_name      = $wpdb->prefix . 'rfx_link_monitor';
+        $table_name      = $wpdb->prefix . 'link_sentinel_link_monitor';
         $post_id         = absint( $post_id );
         $hash_supported  = self::supports_hash();
         $url_hash        = $hash_supported ? self::get_url_hash( $original_url ) : null;
@@ -100,7 +100,7 @@ class Link_Sentinel_DB {
             return $cache;
         }
         global $wpdb;
-        $table = $wpdb->prefix . 'rfx_link_monitor';
+        $table = $wpdb->prefix . 'link_sentinel_link_monitor';
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Schema introspection on the plugin's own table; result is memoized in a static.
         $cache = (bool) $wpdb->get_var( $wpdb->prepare( "SHOW COLUMNS FROM {$table} LIKE %s", 'url_hash' ) );
         return $cache;
@@ -112,7 +112,7 @@ class Link_Sentinel_DB {
      * @return string[]
      */
     public static function get_scannable_post_types() {
-        $settings   = get_option( 'rfx_settings', [] );
+        $settings   = get_option( 'link_sentinel_settings', [] );
         $post_types = [];
 
         if ( ! empty( $settings['post_types'] ) && is_array( $settings['post_types'] ) ) {
@@ -129,8 +129,6 @@ class Link_Sentinel_DB {
         }
 
         $post_types = apply_filters( 'link_sentinel_scannable_post_types', $post_types );
-        // Back-compat for the pre-5.6 filter name.
-        $post_types = apply_filters_deprecated( 'rfx_scannable_post_types', [ $post_types ], '5.6', 'link_sentinel_scannable_post_types' );
 
         if ( ! is_array( $post_types ) ) {
             $post_types = [ 'post', 'page' ];

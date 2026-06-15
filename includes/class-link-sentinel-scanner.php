@@ -34,7 +34,7 @@ class Link_Sentinel_Scanner
      */
     public static function get_resolve_all_preferences()
     {
-        $settings = get_option('rfx_settings', []);
+        $settings = get_option('link_sentinel_settings', []);
         $custom_resolve = !empty($settings['resolve_all_custom']);
 
         $default_batch = 5;
@@ -52,13 +52,9 @@ class Link_Sentinel_Scanner
         }
 
         $resolve_all_batch = (int) apply_filters('link_sentinel_resolve_all_batch_size', $default_batch, false);
-        // Back-compat for the pre-5.6 filter name.
-        $resolve_all_batch = (int) apply_filters_deprecated('rfx_resolve_all_batch_size', [$resolve_all_batch, false], '5.6', 'link_sentinel_resolve_all_batch_size');
         $resolve_all_batch = max(1, $resolve_all_batch);
 
         $resolve_all_delay = (int) apply_filters('link_sentinel_resolve_all_request_delay_ms', $default_delay_ms, false);
-        // Back-compat for the pre-5.6 filter name.
-        $resolve_all_delay = (int) apply_filters_deprecated('rfx_resolve_all_request_delay_ms', [$resolve_all_delay, false], '5.6', 'link_sentinel_resolve_all_request_delay_ms');
         if ($resolve_all_delay < 0) {
             $resolve_all_delay = 0;
         }
@@ -77,7 +73,7 @@ class Link_Sentinel_Scanner
     public static function handle_scheduled_scan()
     {
         // Prevent concurrent scans
-        if (get_transient('rfx_scheduled_scan_lock')) {
+        if (get_transient('link_sentinel_scheduled_scan_lock')) {
             return;
         }
 
@@ -89,12 +85,12 @@ class Link_Sentinel_Scanner
         }
 
         // Set lock for 2 hours to accommodate large sites (5000+ posts).
-        set_transient('rfx_scheduled_scan_lock', time(), 2 * HOUR_IN_SECONDS);
+        set_transient('link_sentinel_scheduled_scan_lock', time(), 2 * HOUR_IN_SECONDS);
 
         try {
             self::run_automatic_scan();
         } finally {
-            delete_transient('rfx_scheduled_scan_lock');
+            delete_transient('link_sentinel_scheduled_scan_lock');
         }
     }
 
@@ -114,15 +110,15 @@ class Link_Sentinel_Scanner
             return;
         }
 
-        $settings = get_option('rfx_settings', []);
+        $settings = get_option('link_sentinel_settings', []);
         $batch_size = isset($settings['scan_batch_size']) ? (int) $settings['scan_batch_size'] : 25;
         $batch_size = max(5, min(100, $batch_size));
 
         $started_at = current_time('mysql');
 
         // Set scan metadata
-        update_option('rfx_scan_last_started', $started_at, false);
-        update_option('rfx_scan_last_type', 'automatic', false);
+        update_option('link_sentinel_scan_last_started', $started_at, false);
+        update_option('link_sentinel_scan_last_type', 'automatic', false);
 
         // Process all posts in batches
         $context = [
@@ -155,7 +151,7 @@ class Link_Sentinel_Scanner
                     if ($processed % 50 === 0) {
                         // Refresh the scheduled scan lock so it does not
                         // expire mid-scan on large sites.
-                        set_transient('rfx_scheduled_scan_lock', time(), 2 * HOUR_IN_SECONDS);
+                        set_transient('link_sentinel_scheduled_scan_lock', time(), 2 * HOUR_IN_SECONDS);
 
                         // Allow other processes to run
                         usleep(100000); // 0.1 second pause every 50 posts
@@ -170,7 +166,7 @@ class Link_Sentinel_Scanner
             wp_defer_term_counting(false);
         }
 
-        update_option('rfx_scan_last_finished', current_time('mysql'), false);
+        update_option('link_sentinel_scan_last_finished', current_time('mysql'), false);
     }
 
     /**
@@ -214,8 +210,6 @@ class Link_Sentinel_Scanner
         }
 
         $hosts = apply_filters('link_sentinel_internal_hosts', [$site_host]);
-        // Back-compat for the pre-5.6 filter name.
-        $hosts = apply_filters_deprecated('rfx_internal_hosts', [$hosts], '5.6', 'link_sentinel_internal_hosts');
         if (!is_array($hosts)) {
             $hosts = [$site_host];
         }
@@ -742,11 +736,7 @@ class Link_Sentinel_Scanner
                 // Escape $ and \ in the replacement to prevent preg_replace
                 // from interpreting $N sequences as backreferences.
                 $safe_replacement = str_replace( [ '\\', '$' ], [ '\\\\', '\\$' ], $replacement_attr );
-                // phpcs:disable WordPress.PHP.DevelopmentFunctions.prevent_path_disclosure_error_reporting -- Temporarily mutes E_WARNING from preg_replace() on edge-case patterns so AJAX JSON output is not corrupted; the original level is restored immediately and nothing is disclosed.
-                $old_error_reporting = error_reporting(error_reporting() & ~E_WARNING);
                 $updated = preg_replace($pattern, 'href="' . $safe_replacement . '"', $content, $remaining, $count);
-                error_reporting($old_error_reporting);
-                // phpcs:enable
 
                 if (is_string($updated)) {
                     $content = $updated;
@@ -768,7 +758,7 @@ class Link_Sentinel_Scanner
      *
      * By default the original post_modified timestamp is preserved so that
      * purely cosmetic link-fix edits do not surface the post in "recently
-     * modified" views.  Use the {@see 'rfx_preserve_post_modified'} filter
+     * modified" views.  Use the {@see 'link_sentinel_preserve_post_modified'} filter
      * to change this behavior.
      *
      * @param WP_Post $post        Post object being updated.
@@ -784,8 +774,6 @@ class Link_Sentinel_Scanner
         }
 
         $preserve = (bool) apply_filters( 'link_sentinel_preserve_post_modified', true, $post );
-        // Back-compat for the pre-5.6 filter name.
-        $preserve = (bool) apply_filters_deprecated( 'rfx_preserve_post_modified', [ $preserve, $post ], '5.6', 'link_sentinel_preserve_post_modified' );
 
         $update = [
             'ID' => $post->ID,
@@ -810,8 +798,6 @@ class Link_Sentinel_Scanner
 
         clean_post_cache($post->ID);
         do_action('link_sentinel_post_content_updated', $post->ID, $new_content);
-        // Back-compat for the pre-5.6 action name.
-        do_action_deprecated('rfx_post_content_updated', [$post->ID, $new_content], '5.6', 'link_sentinel_post_content_updated');
     }
 
     /**
@@ -826,7 +812,7 @@ class Link_Sentinel_Scanner
         static $memo_max = 500;
 
         $cache_key = md5((string) $url);
-        $transient_key = 'rfx_resolve_' . $cache_key;
+        $transient_key = 'link_sentinel_resolve_' . $cache_key;
 
         if (array_key_exists($cache_key, $memo)) {
             return $memo[$cache_key];
@@ -846,8 +832,6 @@ class Link_Sentinel_Scanner
             $memo[$cache_key] = $value;
             if ($value && is_array($value)) {
                 $ttl = (int) apply_filters('link_sentinel_resolve_cache_ttl', DAY_IN_SECONDS, $url, $value);
-                // Back-compat for the pre-5.6 filter name.
-                $ttl = (int) apply_filters_deprecated('rfx_resolve_cache_ttl', [$ttl, $url, $value], '5.6', 'link_sentinel_resolve_cache_ttl');
                 if ($ttl > 0) {
                     set_transient($transient_key, $value, $ttl);
                 }
@@ -859,8 +843,6 @@ class Link_Sentinel_Scanner
         $was_relative = ($is_internal && self::internal_url_is_relative($url));
 
         $follow_external = (bool) apply_filters('link_sentinel_follow_external_redirects', false, $url);
-        // Back-compat for the pre-5.6 filter name.
-        $follow_external = (bool) apply_filters_deprecated('rfx_follow_external_redirects', [$follow_external, $url], '5.6', 'link_sentinel_follow_external_redirects');
         if (!$is_internal && !$follow_external) {
             return $store_and_return([
                 'final_url' => esc_url_raw($url),
@@ -883,13 +865,9 @@ class Link_Sentinel_Scanner
             $max_hops = 10;
         } elseif ($follow_external) {
             $filtered = (int) apply_filters('link_sentinel_external_max_hops', 5, $url);
-            // Back-compat for the pre-5.6 filter name.
-            $filtered = (int) apply_filters_deprecated('rfx_external_max_hops', [$filtered, $url], '5.6', 'link_sentinel_external_max_hops');
             $max_hops = max(0, min(10, $filtered));
         }
         $timeout = (float) apply_filters('link_sentinel_remote_request_timeout', $is_internal ? 1.5 : 2.0, $url);
-        // Back-compat for the pre-5.6 filter name.
-        $timeout = (float) apply_filters_deprecated('rfx_remote_request_timeout', [$timeout, $url], '5.6', 'link_sentinel_remote_request_timeout');
         $timeout = max(1, $timeout);
         $current = $url_for_request;
         $current_abs = (0 === strpos($current, 'http://') || 0 === strpos($current, 'https://')) ? $current : home_url($current);
@@ -914,7 +892,7 @@ class Link_Sentinel_Scanner
                     'redirection'      => 0,
                     'timeout'          => $timeout,
                     'headers'          => $headers,
-                    '_rfx_scan_request' => true,
+                    '_link_sentinel_scan_request' => true,
                 ]
             );
             if (is_wp_error($resp)) {
@@ -925,7 +903,7 @@ class Link_Sentinel_Scanner
                         'timeout'          => $timeout,
                         'headers'          => $headers,
                         'body'             => null,
-                        '_rfx_scan_request' => true,
+                        '_link_sentinel_scan_request' => true,
                     ]
                 );
                 if (is_wp_error($resp)) {
@@ -1169,7 +1147,7 @@ class Link_Sentinel_Scanner
         // detect concurrent edits before writing back (optimistic lock).
         $post_modified_at_read = $post->post_modified;
 
-        $settings = (isset($context['settings']) && is_array($context['settings'])) ? $context['settings'] : get_option('rfx_settings', []);
+        $settings = (isset($context['settings']) && is_array($context['settings'])) ? $context['settings'] : get_option('link_sentinel_settings', []);
         $auto_resolve = isset($context['auto_resolve']) ? (bool) $context['auto_resolve'] : !empty($settings['auto_resolve_permanent']);
         $hash_supported = isset($context['hash_supported']) ? (bool) $context['hash_supported'] : Link_Sentinel_DB::supports_hash();
 
@@ -1179,7 +1157,7 @@ class Link_Sentinel_Scanner
         }
 
         global $wpdb;
-        $table_name = $wpdb->prefix . 'rfx_link_monitor';
+        $table_name = $wpdb->prefix . 'link_sentinel_link_monitor';
 
         foreach ($links_found as $url) {
             $url = trim($url);
@@ -1365,22 +1343,9 @@ class Link_Sentinel_Scanner
      */
     public static function get_scan_state()
     {
-        $raw = get_option( 'rfx_manual_scan_state', [] );
+        $raw = get_option( 'link_sentinel_manual_scan_state', [] );
         if ( ! is_array( $raw ) ) {
             $raw = [];
-        }
-
-        // Migrate from legacy per-key options on first read after upgrade.
-        if ( empty( $raw ) && get_option( 'rfx_manual_scan_active', false ) !== false ) {
-            $raw = [
-                'active'     => get_option( 'rfx_manual_scan_active', 0 ),
-                'total'      => get_option( 'rfx_manual_scan_total', 0 ),
-                'processed'  => get_option( 'rfx_manual_scan_processed', 0 ),
-                'last_id'    => get_option( 'rfx_manual_scan_last_id', 0 ),
-                'batch_size' => get_option( 'rfx_manual_scan_batch_size', 25 ),
-                'token'      => get_option( 'rfx_manual_scan_token', '' ),
-                'started_at' => get_option( 'rfx_manual_scan_started_at', '' ),
-            ];
         }
 
         $state = wp_parse_args( $raw, [
@@ -1403,18 +1368,10 @@ class Link_Sentinel_Scanner
 
         // Detect and auto-reset abandoned scans.
         if ( $state['active'] && ! empty( $state['started_at'] ) ) {
-            // started_at may be a Unix timestamp (int) or a legacy MySQL datetime
-            // string produced by current_time('mysql') in WordPress timezone.
-            if ( is_numeric( $state['started_at'] ) ) {
-                $started_ts = (int) $state['started_at'];
-            } else {
-                $dt = date_create( $state['started_at'], wp_timezone() );
-                $started_ts = $dt ? $dt->getTimestamp() : false;
-            }
+            // started_at is stored as a Unix timestamp.
+            $started_ts = is_numeric( $state['started_at'] ) ? (int) $state['started_at'] : false;
             /** @var int $threshold Maximum seconds a scan may run before considered stale. Default 1800 (30 min). */
             $threshold = (int) apply_filters( 'link_sentinel_scan_stale_threshold', 1800 );
-            // Back-compat for the pre-5.6 filter name.
-            $threshold = (int) apply_filters_deprecated( 'rfx_scan_stale_threshold', [ $threshold ], '5.6', 'link_sentinel_scan_stale_threshold' );
             if ( false !== $started_ts && ( time() - $started_ts ) > $threshold ) {
                 self::log( sprintf(
                     '[LinkSentinel] Stale manual scan detected (started %s, threshold %ds). Auto-resetting.',
@@ -1436,7 +1393,7 @@ class Link_Sentinel_Scanner
      */
     public static function save_scan_state( $state )
     {
-        update_option( 'rfx_manual_scan_state', $state, false );
+        update_option( 'link_sentinel_manual_scan_state', $state, false );
     }
 
     /**
@@ -1444,18 +1401,8 @@ class Link_Sentinel_Scanner
      */
     public static function reset_scan_state()
     {
-        delete_transient( 'rfx_manual_scan_lock' );
-        delete_option( 'rfx_manual_scan_state' );
-
-        // Clean up legacy individual options from prior versions.
-        foreach ( [
-            'rfx_manual_scan_active', 'rfx_manual_scan_total',
-            'rfx_manual_scan_processed', 'rfx_manual_scan_last_id',
-            'rfx_manual_scan_batch_size', 'rfx_manual_scan_token',
-            'rfx_manual_scan_started_at', 'rfx_manual_scan_progress_interval',
-        ] as $legacy_key ) {
-            delete_option( $legacy_key );
-        }
+        delete_transient( 'link_sentinel_manual_scan_lock' );
+        delete_option( 'link_sentinel_manual_scan_state' );
     }
 
     /**
@@ -1465,7 +1412,7 @@ class Link_Sentinel_Scanner
      */
     public static function complete_scan( $total )
     {
-        delete_transient( 'rfx_manual_scan_lock' );
+        delete_transient( 'link_sentinel_manual_scan_lock' );
         self::save_scan_state( [
             'active'    => false,
             'total'     => max( 0, (int) $total ),
@@ -1473,6 +1420,6 @@ class Link_Sentinel_Scanner
             'last_id'   => 0,
             'token'     => '',
         ] );
-        update_option( 'rfx_scan_last_finished', current_time( 'mysql' ), false );
+        update_option( 'link_sentinel_scan_last_finished', current_time( 'mysql' ), false );
     }
 }

@@ -21,14 +21,14 @@ class Link_Sentinel_Ajax
      */
     public static function start_scan()
     {
-        check_ajax_referer('rfx_start_scan_nonce', '_ajax_nonce');
+        check_ajax_referer('link_sentinel_start_scan_nonce', '_ajax_nonce');
         if (!current_user_can('manage_options')) {
             wp_send_json_error(['message' => __('Permission denied.', 'linksentinel')]);
         }
 
         // Bail out if a scheduled scan is currently running to prevent
         // concurrent scans from corrupting shared state.
-        if (get_transient('rfx_scheduled_scan_lock')) {
+        if (get_transient('link_sentinel_scheduled_scan_lock')) {
             wp_send_json_error(['message' => __('A scheduled scan is currently running. Please wait for it to finish.', 'linksentinel')]);
         }
 
@@ -51,7 +51,7 @@ class Link_Sentinel_Ajax
         }
 
         $token    = wp_generate_password( 12, false );
-        $settings = get_option( 'rfx_settings', [] );
+        $settings = get_option( 'link_sentinel_settings', [] );
         $batch_size = isset( $settings['scan_batch_size'] ) ? (int) $settings['scan_batch_size'] : 25;
 
         Link_Sentinel_Scanner::save_scan_state( [
@@ -64,8 +64,8 @@ class Link_Sentinel_Ajax
             'batch_size' => $batch_size,
         ] );
 
-        update_option( 'rfx_scan_last_started', current_time( 'mysql' ), false );
-        update_option( 'rfx_scan_last_type', 'manual', false );
+        update_option( 'link_sentinel_scan_last_started', current_time( 'mysql' ), false );
+        update_option( 'link_sentinel_scan_last_type', 'manual', false );
 
         wp_send_json_success([
             'message' => sprintf(
@@ -84,13 +84,13 @@ class Link_Sentinel_Ajax
     public static function step_scan()
     {
         // Verify nonce and permissions.
-        check_ajax_referer('rfx_start_scan_nonce', '_ajax_nonce');
+        check_ajax_referer('link_sentinel_start_scan_nonce', '_ajax_nonce');
         if (!current_user_can('manage_options')) {
             wp_send_json_error(['message' => __('Permission denied.', 'linksentinel')]);
         }
 
         // Server-side rate limiting: minimum 200ms between step requests per user.
-        $rate_key       = 'rfx_step_rate_' . get_current_user_id();
+        $rate_key       = 'link_sentinel_step_rate_' . get_current_user_id();
         $last_step_time = get_transient( $rate_key );
         if ( false !== $last_step_time ) {
             $elapsed_ms = ( microtime( true ) - (float) $last_step_time ) * 1000;
@@ -169,7 +169,7 @@ class Link_Sentinel_Ajax
      */
     public static function scan_status()
     {
-        check_ajax_referer('rfx_start_scan_nonce', '_ajax_nonce');
+        check_ajax_referer('link_sentinel_start_scan_nonce', '_ajax_nonce');
         if (!current_user_can('manage_options')) {
             wp_send_json_error(['message' => __('Permission denied.', 'linksentinel')]);
         }
@@ -204,7 +204,7 @@ class Link_Sentinel_Ajax
      */
     public static function resolve_link()
     {
-        check_ajax_referer('rfx_resolve_link_nonce', 'nonce');
+        check_ajax_referer('link_sentinel_resolve_link_nonce', 'nonce');
         if (!current_user_can('manage_options')) {
             wp_send_json_error(['message' => __('Permission denied.', 'linksentinel')]);
         }
@@ -215,7 +215,7 @@ class Link_Sentinel_Ajax
         }
 
         global $wpdb;
-        $table = $wpdb->prefix . 'rfx_link_monitor';
+        $table = $wpdb->prefix . 'link_sentinel_link_monitor';
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Custom table; name built from $wpdb->prefix and a literal.
         $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM $table WHERE id = %d", $id), ARRAY_A);
 
@@ -284,13 +284,13 @@ class Link_Sentinel_Ajax
      */
     public static function test_db_connection()
     {
-        check_ajax_referer('rfx_start_scan_nonce', '_ajax_nonce');
+        check_ajax_referer('link_sentinel_start_scan_nonce', '_ajax_nonce');
         if (!current_user_can('manage_options')) {
             wp_send_json_error(['message' => __('Permission denied.', 'linksentinel')]);
         }
 
         global $wpdb;
-        $table_name   = $wpdb->prefix . 'rfx_link_monitor';
+        $table_name   = $wpdb->prefix . 'link_sentinel_link_monitor';
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- One-off schema diagnostics.
         $table_exists = ( $wpdb->get_var( $wpdb->prepare( "SHOW TABLES LIKE %s", $table_name ) ) === $table_name );
 
@@ -334,13 +334,13 @@ class Link_Sentinel_Ajax
      */
     public static function resolve_all()
     {
-        check_ajax_referer('rfx_resolve_all_nonce', 'nonce');
+        check_ajax_referer('link_sentinel_resolve_all_nonce', 'nonce');
         if (!current_user_can('manage_options')) {
             wp_send_json_error(['message' => __('Permission denied.', 'linksentinel')]);
         }
 
         global $wpdb;
-        $table = $wpdb->prefix . 'rfx_link_monitor';
+        $table = $wpdb->prefix . 'link_sentinel_link_monitor';
 
         // Get batch size from settings via helper
         $prefs = Link_Sentinel_Scanner::get_resolve_all_preferences();
@@ -481,7 +481,7 @@ class Link_Sentinel_Ajax
      */
     public static function change_link()
     {
-        check_ajax_referer('rfx_change_link_nonce', 'nonce');
+        check_ajax_referer('link_sentinel_change_link_nonce', 'nonce');
         if (!current_user_can('manage_options')) {
             wp_send_json_error(['message' => __('Permission denied.', 'linksentinel')]);
         }
@@ -509,7 +509,7 @@ class Link_Sentinel_Ajax
         }
 
         global $wpdb;
-        $table = $wpdb->prefix . 'rfx_link_monitor';
+        $table = $wpdb->prefix . 'link_sentinel_link_monitor';
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Custom table; name built from $wpdb->prefix and a literal.
         $row = $wpdb->get_row($wpdb->prepare("SELECT * FROM $table WHERE id = %d", $id), ARRAY_A);
 

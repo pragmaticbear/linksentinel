@@ -24,7 +24,7 @@ class Link_Sentinel_Public
     public function tighten_timeouts($args, $url)
     {
         // Only apply timeout caps during LinkSentinel scan operations.
-        if (empty($args['_rfx_scan_request'])) {
+        if (empty($args['_link_sentinel_scan_request'])) {
             return $args;
         }
 
@@ -52,7 +52,7 @@ class Link_Sentinel_Public
      */
     public function filter_follow_external_redirects($enabled, $url = '')
     {
-        $opt = get_option('rfx_follow_external_redirects', '');
+        $opt = get_option('link_sentinel_follow_external_redirects', '');
         if ($opt === '1')
             return true;
         if ($opt === '0')
