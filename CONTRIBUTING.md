@@ -25,6 +25,14 @@ LinkSentinel has no build step and no external runtime dependencies.
 2. Activate **LinkSentinel** from the Plugins screen.
 3. Enable `WP_DEBUG` and `WP_DEBUG_LOG` in `wp-config.php` while developing.
 
+## Running the tests
+
+The tests create and delete content, so use a throwaway site. HTTP is mocked.
+
+```sh
+wp eval-file wp-content/plugins/link-sentinel/tests/run.php throwaway
+```
+
 ## Coding standards
 
 This plugin follows the
@@ -34,13 +42,13 @@ Please keep contributions consistent with the surrounding code:
 - Escape all output (`esc_html`, `esc_attr`, `esc_url`, …) and sanitize all input.
 - Use `$wpdb->prepare()` for every query that includes variables.
 - Verify a nonce and a capability (`current_user_can`) in every form/AJAX handler.
-- Wrap all user-facing strings in i18n functions with the `link-sentinel` text
-  domain, e.g. `__( 'Text', 'link-sentinel' )`.
+- Wrap all user-facing strings in i18n functions with the `linksentinel` text
+  domain, e.g. `__( 'Text', 'linksentinel' )`.
 
 If you add or change user-facing strings, regenerate the translation template:
 
 ```sh
-wp i18n make-pot . languages/link-sentinel.pot --domain=link-sentinel
+wp i18n make-pot . languages/linksentinel.pot --domain=linksentinel
 ```
 
 ## Pull requests

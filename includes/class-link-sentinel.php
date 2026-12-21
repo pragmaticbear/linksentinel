@@ -187,7 +187,7 @@ class Link_Sentinel
      */
     public function check_db_version()
     {
-        if (get_option('link_sentinel_db_version') !== (defined('LINKSENTINEL_DB_VERSION') ? LINKSENTINEL_DB_VERSION : '7')) {
+        if (get_option('link_sentinel_db_version') !== (defined('LINKSENTINEL_DB_VERSION') ? LINKSENTINEL_DB_VERSION : '8')) {
             require_once plugin_dir_path(dirname(__FILE__)) . 'includes/class-link-sentinel-activator.php';
             Link_Sentinel_Activator::activate();
         }

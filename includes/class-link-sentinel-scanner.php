@@ -133,7 +133,6 @@ class Link_Sentinel_Scanner
         // Use WordPress performance optimizations
         wp_defer_term_counting(true);
         wp_defer_comment_counting(true);
-        wp_suspend_cache_invalidation(true);
 
         try {
             do {
@@ -161,7 +160,6 @@ class Link_Sentinel_Scanner
             } while (count($ids) === $batch_size);
 
         } finally {
-            wp_suspend_cache_invalidation(false);
             wp_defer_comment_counting(false);
             wp_defer_term_counting(false);
         }
@@ -304,91 +302,42 @@ class Link_Sentinel_Scanner
     }
 
     /**
-     * Attempt to canonicalize an internal URL using built-in WordPress routing.
+     * Resolve a link the way a browser would: root-relative paths belong to the
+     * site's origin, not to the directory WordPress is installed in.
      *
-     * @param string $url Raw URL (may be relative).
-     * @return string|false Canonical absolute URL, or false if unresolved.
+     * @param string $url Absolute, protocol-relative or root-relative URL.
+     * @return string Absolute URL.
      */
-    public static function canonical_internal_url($url)
+    private static function absolute_url($url)
     {
-        if (!self::is_internal_link($url)) {
-            return false;
+        if (preg_match('#^https?://#i', $url)) {
+            return $url;
         }
 
-        $absolute = (0 === strpos($url, 'http://') || 0 === strpos($url, 'https://'))
-            ? $url
-            : home_url($url);
-
-        $home_parts = wp_parse_url(home_url());
-        $url_parts = wp_parse_url($absolute);
-
-        if (empty($url_parts['host']) || (!empty($home_parts['host']) && $home_parts['host'] !== $url_parts['host'])) {
-            return false;
+        $home = wp_parse_url(home_url());
+        if (0 === strpos($url, '//')) {
+            return $home['scheme'] . ':' . $url;
         }
 
-        // Map to posts/pages/custom post types when possible.
-        $post_id = url_to_postid($absolute);
-        if ($post_id) {
-            $permalink = get_permalink($post_id);
-            if ($permalink) {
-                // SSRF protection: Verify the resolved permalink is still internal
-                if (self::is_internal_link($permalink)) {
-                    return $permalink;
-                }
-            }
-        }
+        return $home['scheme'] . '://' . $home['host'] . (isset($home['port']) ? ':' . $home['port'] : '') . $url;
+    }
 
-        // Attachments.
-        $path = isset($url_parts['path']) ? trim($url_parts['path'], '/') : '';
-        if ('' === $path) {
-            return $absolute;
-        }
+    /**
+     * Whether a URL has exactly the site's host and port, so that dropping them
+     * (making the URL root-relative) does not change where it points.
+     *
+     * @param string $url Absolute URL.
+     * @return bool
+     */
+    private static function is_home_origin($url)
+    {
+        $home  = wp_parse_url(home_url());
+        $parts = wp_parse_url($url);
 
-        $path_bits = explode('/', $path);
-        if (count($path_bits) === 2 && 'attachment' === $path_bits[0]) {
-            $attachment = get_page_by_path($path_bits[1], OBJECT, 'attachment');
-            if ($attachment) {
-                $link = get_attachment_link($attachment);
-                if ($link && !is_wp_error($link)) {
-                    // SSRF protection: Verify the resolved attachment link is still internal
-                    if (self::is_internal_link($link)) {
-                        return $link;
-                    }
-                }
-            }
-        }
-
-        // Generic taxonomy resolution with memoized lookups.
-        static $public_taxonomies = null;
-        static $taxonomy_slug_cache = [];
-
-        if (null === $public_taxonomies) {
-            $public_taxonomies = get_taxonomies(['public' => true]);
-        }
-
-        $slug = end($path_bits);
-        foreach ($public_taxonomies as $taxonomy) {
-            if (!isset($taxonomy_slug_cache[$taxonomy])) {
-                $taxonomy_slug_cache[$taxonomy] = [];
-            }
-            if (array_key_exists($slug, $taxonomy_slug_cache[$taxonomy])) {
-                $term = $taxonomy_slug_cache[$taxonomy][$slug];
-            } else {
-                $term = get_term_by('slug', $slug, $taxonomy);
-                $taxonomy_slug_cache[$taxonomy][$slug] = $term ? $term : false;
-            }
-            if ($term && !is_wp_error($term)) {
-                $term_link = get_term_link($term);
-                if (!is_wp_error($term_link)) {
-                    // SSRF protection: Verify the resolved term link is still internal
-                    if (self::is_internal_link($term_link)) {
-                        return $term_link;
-                    }
-                }
-            }
-        }
-
-        return $absolute;
+        return is_array($parts)
+            && !empty($parts['host'])
+            && strtolower($parts['host']) === strtolower($home['host'])
+            && ($parts['port'] ?? null) === ($home['port'] ?? null);
     }
 
     /**
@@ -621,183 +570,170 @@ class Link_Sentinel_Scanner
     }
 
     /**
-     * Normalize URL for consistent comparison and replacement.
+     * Replace the destination of matching links within post content.
      *
-     * @param string $url URL to normalize.
-     * @return string Normalized URL.
-     */
-    public static function normalize_url_for_replacement($url)
-    {
-        if (empty($url)) {
-            return $url;
-        }
-
-        $parts = wp_parse_url($url);
-        if (false === $parts) {
-            return $url;
-        }
-
-        $path = isset($parts['path']) ? $parts['path'] : '';
-        if ('' !== $path && '/' !== $path) {
-            $path = rtrim($path, '/');
-        }
-
-        $normalized = '';
-        if (isset($parts['scheme'])) {
-            $normalized .= $parts['scheme'] . '://';
-        } elseif (isset($parts['host'])) {
-            $normalized .= '//';
-        }
-
-        if (isset($parts['user'])) {
-            $normalized .= $parts['user'];
-            if (isset($parts['pass'])) {
-                $normalized .= ':' . $parts['pass'];
-            }
-            $normalized .= '@';
-        }
-
-        if (isset($parts['host'])) {
-            $normalized .= $parts['host'];
-        }
-
-        if (isset($parts['port'])) {
-            $normalized .= ':' . $parts['port'];
-        }
-
-        $normalized .= $path;
-
-        if (isset($parts['query'])) {
-            $normalized .= '?' . $parts['query'];
-        }
-
-        if (isset($parts['fragment'])) {
-            $normalized .= '#' . $parts['fragment'];
-        }
-
-        if (empty($normalized) && !empty($url)) {
-            return $url;
-        }
-
-        return $normalized;
-    }
-
-    /**
-     * Replace an href attribute value within post content.
+     * Only the href attribute of <a> tags is touched. Scripts, styles, comments,
+     * other attributes and escaped code samples may contain the same URL.
      *
      * @param string $content     Original post content.
      * @param string $original    Original href attribute value from the markup.
      * @param string $replacement New URL that should replace the original value.
-     * @param int    $limit       Maximum replacements. 0 = unlimited (default).
      * @return string Updated content.
      */
-    public static function replace_href_value($content, $original, $replacement, $limit = 0)
+    public static function replace_href_value($content, $original, $replacement)
     {
         if ('' === $content || '' === $original) {
             return $content;
         }
 
-        $replacement_raw = wp_specialchars_decode($replacement, ENT_QUOTES);
-        $replacement_attr = esc_attr($replacement_raw);
-
-        $original_normalized = self::normalize_url_for_replacement($original);
-        $decoded_original    = wp_specialchars_decode($original, ENT_QUOTES);
-        $decoded_normalized  = wp_specialchars_decode($original_normalized, ENT_QUOTES);
-        $search_variations   = array_unique(array_filter([
-            $original,
-            $original_normalized,
-            $decoded_original,
-            $decoded_normalized,
-            // HTML-entity-encoded variants handle URLs stored with decoded ampersands
-            // whose href attributes in content use &amp; instead of &.
-            esc_attr($decoded_original),
-            esc_attr($decoded_normalized),
-        ]));
-
-        $total_replaced = 0;
-
-        foreach ($search_variations as $value) {
-            if ( $limit > 0 && $total_replaced >= $limit ) {
-                break;
-            }
-
-            $quoted = preg_quote($value, '/');
-            $patterns = [
-                '/href\s*=\s*"' . $quoted . '"/i',
-                "/href\\s*=\\s*'" . $quoted . "'/i",
-            ];
-            foreach ($patterns as $pattern) {
-                if ( $limit > 0 && $total_replaced >= $limit ) {
-                    break;
-                }
-
-                $remaining = ( $limit > 0 ) ? ( $limit - $total_replaced ) : -1;
-
-                // Escape $ and \ in the replacement to prevent preg_replace
-                // from interpreting $N sequences as backreferences.
-                $safe_replacement = str_replace( [ '\\', '$' ], [ '\\\\', '\\$' ], $replacement_attr );
-                $updated = preg_replace($pattern, 'href="' . $safe_replacement . '"', $content, $remaining, $count);
-
-                if (is_string($updated)) {
-                    $content = $updated;
-                    $total_replaced += $count;
-                } elseif (preg_last_error() !== PREG_NO_ERROR) {
-                    self::log(sprintf(
-                        '[LinkSentinel] Regex error in replace_href_value: %s',
-                        array_flip(get_defined_constants(true)['pcre'])[preg_last_error()] ?? 'Unknown'
-                    ));
-                }
-            }
+        // The same URL can be written as "&", "&amp;" or "&#038;".
+        $spellings = static function ($value) {
+            $value = trim($value);
+            return [$value, html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8')];
+        };
+        $wanted   = $spellings($original);
+        $new_href = esc_attr(wp_specialchars_decode($replacement, ENT_QUOTES));
+        if ('' === $new_href) {
+            return $content; // esc_attr() rejects invalid UTF-8. Never blank a link.
         }
 
-        return $content;
+        $replace_in_tag = static function ($tag) use ($spellings, $wanted, $new_href) {
+            $seen_href = false;
+            return preg_replace_callback(
+                '~([^\s"\'>/=]+)(\s*=\s*)("[^"]*"|\'[^\']*\'|[^\s"\'>]+)~',
+                static function ($attr) use ($spellings, $wanted, $new_href, &$seen_href) {
+                    // Browsers use the first href if there are several.
+                    if ($seen_href || 'href' !== strtolower($attr[1])) {
+                        return $attr[0];
+                    }
+                    $seen_href = true;
+                    if (!array_intersect($wanted, $spellings(trim($attr[3], '"\'')))) {
+                        return $attr[0];
+                    }
+                    // Keep the quote style: the link may be inside a quoted
+                    // shortcode attribute.
+                    $quote = $attr[3][0];
+                    if ('"' !== $quote && "'" !== $quote) {
+                        $quote = preg_match('/[\s`]/', $new_href) ? '"' : '';
+                    }
+                    return $attr[1] . $attr[2] . $quote . $new_href . $quote;
+                },
+                $tag
+            );
+        };
+
+        // Match comments, raw-text elements and whole tags, so that a link inside
+        // any of them is consumed as part of it and not seen as a link.
+        $updated = preg_replace_callback(
+            '~<!--.*?-->|<(script|style|textarea|title|iframe|xmp)\b.*?</\1\s*>|<([a-z][^\s>/]*)(?:[^"\'>]++|"[^"]*"|\'[^\']*\')*+>~is',
+            static function ($match) use ($replace_in_tag) {
+                return 'a' === strtolower($match[2] ?? '') ? $replace_in_tag($match[0]) : $match[0];
+            },
+            $content
+        );
+
+        if (!is_string($updated)) {
+            self::log(sprintf('[LinkSentinel] Regex error %d in replace_href_value.', preg_last_error()));
+            return $content;
+        }
+
+        return $updated;
     }
 
     /**
-     * Persist post content changes without triggering standard save_post side effects.
+     * Whether the content still links to a URL.
      *
-     * By default the original post_modified timestamp is preserved so that
-     * purely cosmetic link-fix edits do not surface the post in "recently
-     * modified" views.  Use the {@see 'link_sentinel_preserve_post_modified'} filter
-     * to change this behavior.
+     * @param string $content Post content.
+     * @param string $url     URL as recorded by a scan.
+     * @return bool
+     */
+    public static function content_has_link($content, $url)
+    {
+        return in_array(trim($url), array_map('trim', self::extract_links_from_content($content)), true);
+    }
+
+    /**
+     * Save corrected links in a post.
      *
-     * @param WP_Post $post        Post object being updated.
+     * Writes post_content directly rather than through wp_update_post(), because
+     * that would run the whole post through the content filters of whoever is
+     * current. During WP-Cron nobody is, so embeds, forms and scripts would be
+     * stripped. It also means save_post does not fire and post_modified is kept;
+     * use the {@see 'link_sentinel_preserve_post_modified'} filter to update it.
+     *
+     * The write only happens if the stored content is still $post->post_content.
+     * The content before and after is kept as revisions, so it can be undone.
+     *
+     * @param WP_Post $post        Post as it was read, before the change.
      * @param string  $new_content New post content.
+     * @return bool True if the content was saved.
      */
     public static function commit_post_content($post, $new_content)
     {
-        if (!$post instanceof WP_Post) {
-            return;
-        }
-        if ($post->post_content === $new_content) {
-            return;
-        }
+        global $wpdb;
 
-        $preserve = (bool) apply_filters( 'link_sentinel_preserve_post_modified', true, $post );
-
-        $update = [
-            'ID' => $post->ID,
-            'post_content' => $new_content,
-        ];
-
-        if ( $preserve ) {
-            $update['post_modified']     = $post->post_modified;
-            $update['post_modified_gmt'] = $post->post_modified_gmt;
-            $update['edit_date']         = true;
-        }
-
-        $result = wp_update_post(wp_slash($update), true, false);
-        if (is_wp_error($result)) {
-            self::log(sprintf(
-                '[LinkSentinel] Failed to update post ID %d: %s',
-                $post->ID,
-                $result->get_error_message()
-            ));
-            return;
+        if (!$post instanceof WP_Post || $post->post_content === $new_content) {
+            return false;
         }
 
         clean_post_cache($post->ID);
+        $current = get_post($post->ID);
+        if (!$current || $current->post_content !== $post->post_content) {
+            self::log(sprintf('[LinkSentinel] Skipping post ID %d: it was edited meanwhile.', $post->ID));
+            return false;
+        }
+
+        $set = $wpdb->prepare('post_content = %s', $new_content);
+        if (!apply_filters('link_sentinel_preserve_post_modified', true, $post)) {
+            $set .= $wpdb->prepare(', post_modified = %s, post_modified_gmt = %s', current_time('mysql'), current_time('mysql', true));
+        }
+
+        self::save_revision($post->ID);
+
+        // Compare bytes: the usual collations treat text that differs only in
+        // case or accents as equal. The column is first converted to the
+        // connection's charset, which is what $post->post_content is in.
+        $stored = $wpdb->charset ? 'CONVERT(post_content USING ' . preg_replace('/\W/', '', $wpdb->charset) . ')' : 'post_content';
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Compare-and-swap on a core table; $set is prepared above, $stored holds no user input, and the cache is cleaned below.
+        $updated = $wpdb->query(
+            "UPDATE `{$wpdb->posts}` SET {$set} " .
+            $wpdb->prepare("WHERE ID = %d AND CAST({$stored} AS BINARY) = CAST(%s AS BINARY)", $post->ID, $post->post_content)
+        );
+        // phpcs:enable
+        clean_post_cache($post->ID);
+
+        if (!$updated) {
+            self::log(sprintf('[LinkSentinel] Failed to update post ID %d: %s', $post->ID, $wpdb->last_error ?: 'edited meanwhile'));
+            return false;
+        }
+
+        self::save_revision($post->ID);
         do_action('link_sentinel_post_content_updated', $post->ID, $new_content);
+
+        return true;
+    }
+
+    /**
+     * Store the post's current state as a revision, unfiltered.
+     *
+     * The text is already in the database, so filtering it by the current
+     * user's capabilities would only damage the copy.
+     *
+     * @param int $post_id Post ID.
+     */
+    private static function save_revision($post_id)
+    {
+        $filtered = false !== has_filter('content_save_pre', 'wp_filter_post_kses');
+        if ($filtered) {
+            kses_remove_filters();
+        }
+        try {
+            wp_save_post_revision($post_id);
+        } finally {
+            if ($filtered) {
+                kses_init_filters();
+            }
+        }
     }
 
     /**
@@ -812,7 +748,8 @@ class Link_Sentinel_Scanner
         static $memo_max = 500;
 
         $cache_key = md5((string) $url);
-        $transient_key = 'link_sentinel_resolve_' . $cache_key;
+        // Bump the number whenever the meaning of a cached verdict changes.
+        $transient_key = 'link_sentinel_resolve_2_' . $cache_key;
 
         if (array_key_exists($cache_key, $memo)) {
             return $memo[$cache_key];
@@ -869,9 +806,10 @@ class Link_Sentinel_Scanner
         }
         $timeout = (float) apply_filters('link_sentinel_remote_request_timeout', $is_internal ? 1.5 : 2.0, $url);
         $timeout = max(1, $timeout);
-        $current = $url_for_request;
-        $current_abs = (0 === strpos($current, 'http://') || 0 === strpos($current, 'https://')) ? $current : home_url($current);
+        $current_abs = self::absolute_url($url_for_request);
         $first_hop_code = null;
+        $all_hops_permanent = true;
+        $reached_end = false;
         $status_message = '';
         $final_url_abs = $current_abs;
         $status_code = 0;
@@ -882,7 +820,6 @@ class Link_Sentinel_Scanner
         ];
 
         for ($i = 0; $i < $max_hops; $i++) {
-            // Normalize URL for redirect loop detection (handle http/https and trailing slashes)
             $normalized_current = self::normalize_url_for_loop_detection($current_abs);
             $visited_urls[$normalized_current] = true;
             
@@ -919,6 +856,7 @@ class Link_Sentinel_Scanner
             }
 
             if ($code >= 300 && $code < 400) {
+                $all_hops_permanent = $all_hops_permanent && in_array($code, [301, 308], true);
                 $loc = wp_remote_retrieve_header($resp, 'location');
                 if (empty($loc)) {
                     $status_code = $code;
@@ -926,25 +864,14 @@ class Link_Sentinel_Scanner
                     break;
                 }
 
-                // Build absolute URL from relative location
-                if (0 !== strpos($loc, 'http://') && 0 !== strpos($loc, 'https://')) {
-                    $parsed = wp_parse_url($current_abs);
-                    if (empty($parsed['scheme']) || empty($parsed['host'])) {
-                        $final_url_abs = $current_abs;
-                        $status_code = $code;
-                        break;
-                    }
-                    $prefix = $parsed['scheme'] . '://' . $parsed['host'] . (isset($parsed['port']) ? ':' . $parsed['port'] : '');
-                    if (0 === strpos($loc, '/')) {
-                        $next_url = $prefix . $loc;
-                    } else {
-                        $base = isset($parsed['path']) ? trailingslashit(dirname($parsed['path'])) : '/';
-                        $next_url = $prefix . '/' . ltrim($base . $loc, '/');
-                    }
-                } else {
-                    $next_url = $loc;
-                }
-                
+                // Encode raw bytes, and give "//host" the "/" that
+                // make_absolute_url() would otherwise take from the current URL.
+                $loc = preg_replace_callback('/[\x80-\xff]/', static function ($byte) {
+                    return rawurlencode($byte[0]);
+                }, $loc);
+                $loc = preg_replace('~^(//[^/?#]+)(?=[?#]|$)~', '$1/', $loc);
+                $next_url = WP_Http::make_absolute_url($loc, $current_abs);
+
                 // Check for redirect loop detection using normalized URLs
                 $normalized_next = self::normalize_url_for_loop_detection($next_url);
                 if (isset($visited_urls[$normalized_next])) {
@@ -954,7 +881,7 @@ class Link_Sentinel_Scanner
                         'status_code' => $code,
                         'status_message' => __('Redirect loop detected', 'linksentinel'),
                         'first_hop_code' => $first_hop_code,
-                        'is_permanent' => in_array((int) $first_hop_code, [301, 308], true),
+                        'is_permanent' => false,
                         'origin' => 'redirect-loop',
                     ]);
                 }
@@ -965,6 +892,7 @@ class Link_Sentinel_Scanner
 
             $status_code = $code;
             $final_url_abs = $current_abs;
+            $reached_end = true;
             break;
         }
 
@@ -973,39 +901,29 @@ class Link_Sentinel_Scanner
             $final_url_abs = $current_abs;
         }
 
-        if ($is_internal && (null === $first_hop_code || 200 === $first_hop_code)) {
-            $canonical = self::canonical_internal_url($url);
-            if ($canonical) {
-                if (self::is_internal_link($canonical) && $was_relative) {
-                    $final = wp_make_link_relative($canonical);
-                } else {
-                    $final = $canonical;
-                }
-                $changed = !self::internal_urls_equivalent($url, $final);
-                return $store_and_return([
-                    'final_url' => esc_url_raw($final),
-                    'status_code' => 200,
-                    'status_message' => __('Canonical', 'linksentinel'),
-                    'first_hop_code' => $changed ? 301 : 200,
-                    'is_permanent' => $changed,
-                    'origin' => 'canonical',
-                ]);
-            }
+        // A link that does not redirect is left exactly as the author wrote it.
+        if ($reached_end && $status_code === $first_hop_code) {
+            return $store_and_return([
+                'final_url' => $url,
+                'status_code' => $status_code,
+                'status_message' => $status_message,
+                'first_hop_code' => $first_hop_code,
+                'is_permanent' => false,
+                'origin' => 'http',
+            ]);
         }
 
         $final_url = $final_url_abs;
-        if ($is_internal && $final_url_abs) {
-            if ($was_relative) {
-                $final_url = wp_make_link_relative($final_url_abs);
-                if ('' === $final_url) {
-                    $final_url = '/';
-                }
-            } else {
-                $final_url = $final_url_abs;
+        if ($was_relative && self::is_home_origin($final_url_abs)) {
+            $final_url = wp_make_link_relative($final_url_abs);
+            if ('' === $final_url) {
+                $final_url = '/';
             }
         }
 
-        $is_permanent = in_array((int) $first_hop_code, [301, 308], true);
+        // Only a chain that is permanent at every hop, and that was followed to
+        // its end, may be treated as a permanent move.
+        $is_permanent = $reached_end && $all_hops_permanent;
 
         return $store_and_return([
             'final_url' => esc_url_raw($final_url),
@@ -1018,7 +936,10 @@ class Link_Sentinel_Scanner
     }
 
     /**
-     * Normalize URL for redirect loop detection to handle http/https and trailing slashes.
+     * Normalize URL for redirect loop detection.
+     *
+     * The scheme and trailing slash are kept: http -> https and /a -> /a/ are
+     * ordinary redirects, not loops.
      *
      * @param string $url URL to normalize.
      * @return string Normalized URL for comparison.
@@ -1040,15 +961,7 @@ class Link_Sentinel_Scanner
         $path = isset($parts['path']) ? $parts['path'] : '/';
         $query = isset($parts['query']) ? $parts['query'] : '';
 
-        // Normalize path - remove trailing slashes except for root
-        if ($path !== '/' && substr($path, -1) === '/') {
-            $path = rtrim($path, '/');
-        } elseif (empty($path)) {
-            $path = '/';
-        }
-
-        // Build normalized URL without scheme differences
-        $normalized = $host;
+        $normalized = $scheme . '://' . $host;
         
         // Add port if non-standard
         if ($port && !(($scheme === 'http' && $port === 80) || ($scheme === 'https' && $port === 443))) {
@@ -1105,10 +1018,6 @@ class Link_Sentinel_Scanner
             }
         }
 
-        if ( empty( $links ) ) {
-            return self::extract_links_regex_fallback( $content );
-        }
-
         return array_unique( array_filter( $links ) );
     }
 
@@ -1142,10 +1051,7 @@ class Link_Sentinel_Scanner
 
         $content = $post->post_content;
         $updated_content = $content;
-
-        // Capture the modification timestamp at read time so we can
-        // detect concurrent edits before writing back (optimistic lock).
-        $post_modified_at_read = $post->post_modified;
+        $fixed = []; // Links replaced in $updated_content but not saved yet.
 
         $settings = (isset($context['settings']) && is_array($context['settings'])) ? $context['settings'] : get_option('link_sentinel_settings', []);
         $auto_resolve = isset($context['auto_resolve']) ? (bool) $context['auto_resolve'] : !empty($settings['auto_resolve_permanent']);
@@ -1226,42 +1132,23 @@ class Link_Sentinel_Scanner
             if (!$urls_match) {
                 if ($is_redirect) {
                     $is_perm = ($is_permanent && (301 === $first_hop || 308 === $first_hop));
-                    if ($is_perm && $auto_resolve && $status >= 200 && $status < 400) {
+                    if ($is_perm && $auto_resolve && $status >= 200 && $status < 300 && self::is_internal_link($final_url)) {
                         $orig_is_absolute = (0 === strpos($url, 'http://') || 0 === strpos($url, 'https://'));
                         $final_is_relative = (isset($final_url[0]) && '/' === $final_url[0] && !(isset($final_url[1]) && '/' === $final_url[1]));
                         if ($orig_is_absolute && $final_is_relative) {
                             continue;
                         }
                         $final_url_with_fragment = self::preserve_fragment($url, $final_url);
-                        $updated_content = self::replace_href_value($updated_content, $url, $final_url_with_fragment);
-
-                        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Custom table; name built from $wpdb->prefix and a literal.
-                        if ($hash_supported) {
-                            $existing_id = $wpdb->get_var($wpdb->prepare("SELECT id FROM {$table_name} WHERE post_id = %d AND url_hash = %s LIMIT 1", $post_id, $hash));
-                        } else {
-                            $existing_id = $wpdb->get_var($wpdb->prepare("SELECT id FROM {$table_name} WHERE post_id = %d AND original_url = %s LIMIT 1", $post_id, $url));
+                        if (!isset($fixed[$url])) {
+                            $updated_content = self::replace_href_value($updated_content, $url, $final_url_with_fragment);
+                            if (!self::content_has_link($updated_content, $url)) {
+                                $fixed[$url] = $final_url_with_fragment;
+                            }
                         }
-                        // phpcs:enable
-                        if (!$existing_id) {
-                            Link_Sentinel_DB::log_link_issue($post_id, $url, $final_url_with_fragment, 301, __('Auto-fixed (Permanent Redirect)', 'linksentinel'), 'resolved');
-                        } else {
-                            // Update existing pending entry to resolved so it doesn't become orphaned.
-                            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table write.
-                            $wpdb->update(
-                                $table_name,
-                                [
-                                    'resolution_status' => 'resolved',
-                                    'final_url'         => $final_url_with_fragment,
-                                    'http_status'       => $first_hop,
-                                    'status_message'    => __('Auto-fixed (Permanent Redirect)', 'linksentinel'),
-                                    'resolution_date'   => current_time('mysql'),
-                                ],
-                                ['id' => (int) $existing_id],
-                                ['%s', '%s', '%d', '%s', '%s'],
-                                ['%d']
-                            );
-                        }
-                    } else {
+                    }
+                    // Anything not fixed is queued, including a link with a copy
+                    // that could not be replaced because its markup is malformed.
+                    if (!isset($fixed[$url])) {
                         // Check for existing entries (both pending and resolved) to prevent re-logging manually fixed links
                         // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Custom table; name built from $wpdb->prefix and a literal.
                         if ($hash_supported) {
@@ -1272,67 +1159,25 @@ class Link_Sentinel_Scanner
                         // phpcs:enable
                         if (!$existing_id) {
                             $msg = $is_perm ? __('Permanent Redirect', 'linksentinel') : __('Temporary Redirect', 'linksentinel');
+                            if ($status >= 300) {
+                                // The redirects loop or never end, so there is no
+                                // destination that Resolve could apply.
+                                $final_url = '';
+                                $msg = 'redirect-loop' === $link_status['origin'] ? $link_status['status_message'] : __('Redirect has no final destination', 'linksentinel');
+                            }
                             Link_Sentinel_DB::log_link_issue($post_id, $url, $final_url, $first_hop, $msg, 'pending');
-                        }
-                    }
-                } else {
-                    if ($auto_resolve) {
-                        $orig_is_absolute = (0 === strpos($url, 'http://') || 0 === strpos($url, 'https://'));
-                        $final_is_relative = (isset($final_url[0]) && '/' === $final_url[0] && !(isset($final_url[1]) && '/' === $final_url[1]));
-                        if ($orig_is_absolute && $final_is_relative) {
-                            continue;
-                        }
-                        $final_url_with_fragment = self::preserve_fragment($url, $final_url);
-                        $updated_content = self::replace_href_value($updated_content, $url, $final_url_with_fragment);
-                        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Custom table; name built from $wpdb->prefix and a literal.
-                        if ($hash_supported) {
-                            $existing_id = $wpdb->get_var($wpdb->prepare("SELECT id FROM {$table_name} WHERE post_id = %d AND url_hash = %s LIMIT 1", $post_id, $hash));
-                        } else {
-                            $existing_id = $wpdb->get_var($wpdb->prepare("SELECT id FROM {$table_name} WHERE post_id = %d AND original_url = %s LIMIT 1", $post_id, $url));
-                        }
-                        // phpcs:enable
-                        if (!$existing_id) {
-                            Link_Sentinel_DB::log_link_issue($post_id, $url, $final_url_with_fragment, 200, __('Auto-fixed (Canonicalized)', 'linksentinel'), 'resolved');
-                        } else {
-                            // Update existing pending entry to resolved so it doesn't become orphaned.
-                            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table write.
-                            $wpdb->update(
-                                $table_name,
-                                [
-                                    'resolution_status' => 'resolved',
-                                    'final_url'         => $final_url_with_fragment,
-                                    'http_status'       => 200,
-                                    'status_message'    => __('Auto-fixed (Canonicalized)', 'linksentinel'),
-                                    'resolution_date'   => current_time('mysql'),
-                                ],
-                                ['id' => (int) $existing_id],
-                                ['%s', '%s', '%d', '%s', '%s'],
-                                ['%d']
-                            );
                         }
                     }
                 }
             }
         }
 
-        if ($updated_content !== $content) {
-            // Re-fetch the post to check whether someone else modified it
-            // between our read and now (optimistic concurrency control).
-            // Flush the object cache first so we read from the database.
-            clean_post_cache($post_id);
-            $fresh_post = get_post($post_id);
-            if ($fresh_post && $fresh_post->post_modified !== $post_modified_at_read) {
-                self::log(sprintf(
-                    '[LinkSentinel] Skipping update for post ID %d: content was modified concurrently (read at %s, now %s). Links will be caught on the next scan.',
-                    $post_id,
-                    $post_modified_at_read,
-                    $fresh_post->post_modified
-                ));
-                return;
+        if ($updated_content !== $content && self::commit_post_content($post, $updated_content)) {
+            // Logged only once the save succeeded. If it did not (for example
+            // because the post was edited meanwhile), the next scan retries.
+            foreach ($fixed as $original => $final) {
+                Link_Sentinel_DB::log_link_issue($post_id, $original, $final, 301, __('Auto-fixed (Permanent Redirect)', 'linksentinel'), 'resolved');
             }
-
-            self::commit_post_content($post, $updated_content);
-            $post->post_content = $updated_content;
         }
     }
 

@@ -5,6 +5,49 @@ All notable changes to LinkSentinel are documented here. This project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). The canonical
 WordPress.org changelog lives in [`readme.txt`](readme.txt).
 
+## [Unreleased]
+
+### Fixed
+- Links that work are no longer rewritten. Query strings, page numbers and URLs
+  that merely end in a category slug were being treated as permanent redirects.
+- Redirects to another site keep their full address and are always queued for
+  review instead of being applied automatically.
+- A redirect chain is only fixed automatically if every hop is permanent.
+- `http` to `https` redirects are followed instead of being reported as loops.
+- Root-relative links on subdirectory installs are checked at the right address.
+- Scheduled scans no longer strip embeds, forms or scripts from posts they fix,
+  or overwrite an edit made while the scan was running.
+- Links are marked resolved only once the post has been saved.
+- Resolve All finishes when a queued link belongs to a deleted post.
+- Only the `href` of links is replaced. Scripts, inline handlers, comments, code
+  samples, other attributes and URLs that differ in letter case or a trailing
+  slash are left alone.
+- Links are found however their `href` is written: unquoted, padded with spaces
+  or with `&#038;`. One that still cannot be updated stays pending instead of
+  being marked resolved, and no longer blocks the rest of Resolve All.
+- Resolve Now and Change update every copy of the link in the post. Only the
+  first was changed before, and the others were never shown again.
+- `/page` and `/page/` are tracked as separate links.
+- Links inside HTML comments are no longer reported.
+- Relative and protocol-relative redirect targets are followed correctly.
+- Redirects that loop or never end no longer offer a destination to apply.
+
+### Changed
+- Fixed posts keep a revision from before and after the change, keep their
+  modified date, and no longer trigger `save_post`. The "before" copy needs
+  WordPress to keep at least two revisions for that post type. Use the
+  `link_sentinel_post_content_updated` action to react to a fix.
+- Upgrading clears the Pending Redirects list, since it may contain wrong
+  destinations. Run a scan to rebuild it. Broken and resolved links are kept.
+
+### Removed
+- `Link_Sentinel_Scanner::canonical_internal_url()` and
+  `normalize_url_for_replacement()`, and the `$limit` argument of
+  `replace_href_value()`.
+
+### Added
+- Integration tests in `tests/run.php`.
+
 ## [5.8]
 
 ### Changed

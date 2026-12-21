@@ -233,11 +233,19 @@ class Link_Sentinel_Ajax
         }
 
         $content = $post->post_content;
-        $updated_content = Link_Sentinel_Scanner::replace_href_value($content, $row['original_url'], $row['final_url'], 1);
+        $updated_content = Link_Sentinel_Scanner::replace_href_value($content, $row['original_url'], $row['final_url']);
+
+        if ($updated_content !== $content && !Link_Sentinel_Scanner::commit_post_content($post, $updated_content)) {
+            wp_send_json_error(['message' => __('The post could not be saved, possibly because it was just edited. Please try again.', 'linksentinel')]);
+        }
+
+        // The row stands for every copy of the link in the post, so it stays
+        // pending while any copy is left.
+        if (Link_Sentinel_Scanner::content_has_link($updated_content, $row['original_url'])) {
+            wp_send_json_error(['message' => __('This post has a link that could not be updated automatically. Please edit the post instead.', 'linksentinel')]);
+        }
 
         if ($updated_content !== $content) {
-            Link_Sentinel_Scanner::commit_post_content($post, $updated_content);
-
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table write.
             $wpdb->update(
                 $table,
@@ -346,101 +354,89 @@ class Link_Sentinel_Ajax
         $prefs = Link_Sentinel_Scanner::get_resolve_all_preferences();
         $batch_size = $prefs['batch'];
 
-        // Fetch pending redirects that have a final_url
-        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Custom table; name built from $wpdb->prefix and a literal.
-        $rows = $wpdb->get_results(
-            $wpdb->prepare(
-                "SELECT * FROM $table WHERE resolution_status = %s AND final_url <> '' AND ( http_status < %d OR http_status IS NULL ) LIMIT %d",
-                'pending',
-                400,
-                $batch_size
-            ),
-            ARRAY_A
-        );
-        // phpcs:enable
-
-        if (empty($rows)) {
-            wp_send_json_success([
-                'count' => 0,
-                'message' => __('All done! No more pending redirects.', 'linksentinel'),
-                'done' => true,
-            ]);
-        }
-
         $resolved_count = 0;
         $errors = 0;
+        $last_id = 0;
 
-        // Group rows by post_id so we fetch content once, apply all
-        // replacements sequentially, then save once per post.  This
-        // prevents stale-content bugs when multiple rows target the
-        // same post within a single batch.
-        $rows_by_post = [];
-        foreach ($rows as $row) {
-            $pid = (int) $row['post_id'];
-            if (!isset($rows_by_post[$pid])) {
-                $rows_by_post[$pid] = [];
-            }
-            $rows_by_post[$pid][] = $row;
-        }
+        // Rows that cannot be resolved stay pending, so step past them until
+        // something is resolved or there is nothing left to try.
+        while (0 === $resolved_count) {
+            // Fetch pending redirects that have a final_url
+            // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Custom table; name built from $wpdb->prefix and a literal.
+            $rows = $wpdb->get_results(
+                $wpdb->prepare(
+                    "SELECT * FROM $table WHERE resolution_status = %s AND final_url <> '' AND ( http_status < %d OR http_status IS NULL ) AND id > %d ORDER BY id LIMIT %d",
+                    'pending',
+                    400,
+                    $last_id,
+                    $batch_size
+                ),
+                ARRAY_A
+            );
+            // phpcs:enable
 
-        $now     = current_time('mysql');
-        $user_id = get_current_user_id();
-
-        foreach ($rows_by_post as $post_id => $post_rows) {
-            $post = get_post($post_id);
-            if (!$post) {
-                $errors += count($post_rows);
-                continue;
-            }
-
-            $content         = $post->post_content;
-            $updated_content = $content;
-
-            foreach ($post_rows as $row) {
-                $before = $updated_content;
-                $updated_content = Link_Sentinel_Scanner::replace_href_value($updated_content, $row['original_url'], $row['final_url']);
-
-                if ($updated_content !== $before) {
-                    // The href was replaced in the in-memory copy of the
-                    // content; mark this row resolved now. The post itself is
-                    // saved once, after every row for this post is processed.
-                    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table write.
-                    $wpdb->update(
-                        $table,
-                        [
-                            'resolution_status'  => 'resolved',
-                            'status_message'     => __('Bulk resolved', 'linksentinel'),
-                            'resolution_date'    => $now,
-                            'resolved_by_user_id' => $user_id,
-                        ],
-                        ['id' => $row['id']],
-                        ['%s', '%s', '%s', '%d'],
-                        ['%d']
-                    );
-                    $resolved_count++;
-                } else {
-                    // Link was already updated or removed from the post (e.g. by auto-resolve
-                    // during a scan, or by manual editing).  Mark as resolved to prevent infinite loops.
-                    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table write.
-                    $wpdb->update(
-                        $table,
-                        [
-                            'resolution_status'  => 'resolved',
-                            'status_message'     => __('Link already updated or removed from post', 'linksentinel'),
-                            'resolution_date'    => $now,
-                            'resolved_by_user_id' => $user_id,
-                        ],
-                        ['id' => $row['id']],
-                        ['%s', '%s', '%s', '%d'],
-                        ['%d']
-                    );
-                    $resolved_count++;
+            if (empty($rows)) {
+                if ($errors) {
+                    wp_send_json_error(['message' => __('The remaining links could not be updated. Try again, or edit those posts instead.', 'linksentinel')]);
                 }
+                wp_send_json_success([
+                    'count' => 0,
+                    'message' => __('All done! No more pending redirects.', 'linksentinel'),
+                    'done' => true,
+                ]);
+            }
+            $last_id = (int) end($rows)['id'];
+
+            // Group rows by post_id so we fetch content once, apply all
+            // replacements sequentially, then save once per post.  This
+            // prevents stale-content bugs when multiple rows target the
+            // same post within a single batch.
+            $rows_by_post = [];
+            foreach ($rows as $row) {
+                $rows_by_post[(int) $row['post_id']][] = $row;
             }
 
-            // Save the post content once after all replacements for this post.
-            if ($updated_content !== $content) {
-                Link_Sentinel_Scanner::commit_post_content($post, $updated_content);
+            foreach ($rows_by_post as $post_id => $post_rows) {
+                $post = get_post($post_id);
+                if (!$post) {
+                    // Nothing left to fix. Leaving these pending would keep the
+                    // queue from ever emptying.
+                    self::mark_bulk_resolved(array_column($post_rows, 'id'), __('Post no longer exists', 'linksentinel'));
+                    $resolved_count += count($post_rows);
+                    continue;
+                }
+
+                $content         = $post->post_content;
+                $updated_content = $content;
+
+                $replaced = [];
+                $absent   = [];
+
+                foreach ($post_rows as $row) {
+                    $before = $updated_content;
+                    $updated_content = Link_Sentinel_Scanner::replace_href_value($updated_content, $row['original_url'], $row['final_url']);
+                    if (Link_Sentinel_Scanner::content_has_link($updated_content, $row['original_url'])) {
+                        continue; // Some copy could not be updated, so the row stays pending.
+                    }
+                    if ($updated_content !== $before) {
+                        $replaced[] = $row['id'];
+                    } else {
+                        // Already updated or removed from the post (e.g. by a scan or by hand).
+                        $absent[] = $row['id'];
+                    }
+                }
+
+                // Save once per post, and only then mark its rows as resolved.
+                if ($updated_content !== $content && !Link_Sentinel_Scanner::commit_post_content($post, $updated_content)) {
+                    $errors += count($post_rows);
+                    continue;
+                }
+
+                self::mark_bulk_resolved($replaced, __('Bulk resolved', 'linksentinel'));
+                self::mark_bulk_resolved($absent, __('Link already updated or removed from post', 'linksentinel'));
+                $done = count($replaced) + count($absent);
+                $resolved_count += $done;
+                $errors += count($post_rows) - $done;
             }
         }
 
@@ -476,6 +472,33 @@ class Link_Sentinel_Ajax
             ),
         ]);
     }
+
+    /**
+     * Mark link rows as resolved by the current user.
+     *
+     * @param int[]  $ids     Row IDs.
+     * @param string $message Status message.
+     */
+    private static function mark_bulk_resolved($ids, $message)
+    {
+        global $wpdb;
+        foreach ($ids as $id) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table write.
+            $wpdb->update(
+                $wpdb->prefix . 'link_sentinel_link_monitor',
+                [
+                    'resolution_status'   => 'resolved',
+                    'status_message'      => $message,
+                    'resolution_date'     => current_time('mysql'),
+                    'resolved_by_user_id' => get_current_user_id(),
+                ],
+                ['id' => (int) $id],
+                ['%s', '%s', '%s', '%d'],
+                ['%d']
+            );
+        }
+    }
+
     /**
      * Change a broken link to a new URL.
      */
@@ -524,11 +547,19 @@ class Link_Sentinel_Ajax
 
         $content = $post->post_content;
         // Use the original URL from the record to find and replace it with the new URL.
-        $updated_content = Link_Sentinel_Scanner::replace_href_value($content, $row['original_url'], $new_url, 1);
+        $updated_content = Link_Sentinel_Scanner::replace_href_value($content, $row['original_url'], $new_url);
+
+        if ($updated_content !== $content && !Link_Sentinel_Scanner::commit_post_content($post, $updated_content)) {
+            wp_send_json_error(['message' => __('The post could not be saved, possibly because it was just edited. Please try again.', 'linksentinel')]);
+        }
+
+        // The row stands for every copy of the link in the post, so it stays
+        // pending while any copy is left.
+        if (Link_Sentinel_Scanner::content_has_link($updated_content, $row['original_url'])) {
+            wp_send_json_error(['message' => __('This post has a link that could not be updated automatically. Please edit the post instead.', 'linksentinel')]);
+        }
 
         if ($updated_content !== $content) {
-            Link_Sentinel_Scanner::commit_post_content($post, $updated_content);
-
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table write.
             $wpdb->update(
                 $table,

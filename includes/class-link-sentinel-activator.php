@@ -47,45 +47,60 @@ class Link_Sentinel_Activator {
         require_once ABSPATH . 'wp-admin/includes/upgrade.php';
         dbDelta( $sql );
 
-        // Populate url_hash for existing rows using the same normalization
-        // logic as the runtime get_url_hash() to ensure hash consistency.
-        if ( ! class_exists( 'Link_Sentinel_Scanner' ) ) {
-            require_once plugin_dir_path( __FILE__ ) . 'class-link-sentinel-scanner.php';
-        }
         if ( ! class_exists( 'Link_Sentinel_DB' ) ) {
             require_once plugin_dir_path( __FILE__ ) . 'class-link-sentinel-db.php';
         }
 
+        // The upgrade runs on every request until the version is stored, so each
+        // step must be safe to interrupt, repeat and overlap. A failed write
+        // leaves the old version in place, so that a later request tries again.
+        $upgraded = true;
+
+        // Before version 8, pending redirects could be recorded for links that
+        // work, or with the wrong destination. Drop them so they cannot be
+        // applied; the next scan finds the real ones again.
+        // Uninstalling removes the version but can keep the table, so a missing
+        // version counts as old too.
+        if ( (int) get_option( 'link_sentinel_db_version' ) < 8 ) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- One-time upgrade of the plugin's own table; name built from $wpdb->prefix and a literal.
+            $upgraded = false !== $wpdb->query( "DELETE FROM $table_name WHERE resolution_status = 'pending' AND ( http_status < 400 OR http_status IS NULL )" );
+        }
+
+        // Correct every missing or outdated url_hash. This is done in PHP because
+        // not every database server provides MD5().
         $batch_size = 500;
+        $last_id    = 0;
         do {
             // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- One-time activation backfill on the plugin's own table; name built from $wpdb->prefix and a literal.
             $rows = $wpdb->get_results(
                 $wpdb->prepare(
-                    "SELECT id, original_url FROM $table_name WHERE url_hash = '' OR url_hash IS NULL LIMIT %d",
+                    "SELECT id, original_url, url_hash FROM $table_name WHERE id > %d ORDER BY id LIMIT %d",
+                    $last_id,
                     $batch_size
                 ),
                 ARRAY_A
             );
             // phpcs:enable
 
-            if ( empty( $rows ) ) {
-                break;
+            if ( $wpdb->last_error ) {
+                $upgraded = false;
             }
 
-            foreach ( $rows as $row ) {
-                $hash = Link_Sentinel_DB::get_url_hash( $row['original_url'] );
+            foreach ( (array) $rows as $row ) {
+                $last_id = (int) $row['id'];
+                $hash    = Link_Sentinel_DB::get_url_hash( $row['original_url'] );
+                if ( $hash === $row['url_hash'] ) {
+                    continue;
+                }
                 // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom table write during activation backfill.
-                $wpdb->update(
-                    $table_name,
-                    [ 'url_hash' => $hash ],
-                    [ 'id' => (int) $row['id'] ],
-                    [ '%s' ],
-                    [ '%d' ]
-                );
+                if ( false === $wpdb->update( $table_name, [ 'url_hash' => $hash ], [ 'id' => $last_id ], [ '%s' ], [ '%d' ] ) ) {
+                    $upgraded = false;
+                    break;
+                }
             }
-        } while ( count( $rows ) === $batch_size );
+        } while ( $upgraded && $rows );
 
-        if ( defined( 'LINKSENTINEL_DB_VERSION' ) ) {
+        if ( $upgraded && defined( 'LINKSENTINEL_DB_VERSION' ) ) {
             update_option( 'link_sentinel_db_version', LINKSENTINEL_DB_VERSION );
         }
 
