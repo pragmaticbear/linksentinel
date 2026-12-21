@@ -32,7 +32,7 @@ if (!defined('LINKSENTINEL_VERSION')) {
 
 // Define DB version constant
 if (!defined('LINKSENTINEL_DB_VERSION')) {
-    define('LINKSENTINEL_DB_VERSION', '7');
+    define('LINKSENTINEL_DB_VERSION', '8');
 }
 
 /**

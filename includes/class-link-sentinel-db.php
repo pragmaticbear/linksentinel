@@ -81,12 +81,9 @@ class Link_Sentinel_DB {
      * @return string
      */
     public static function get_url_hash( $url ) {
-        // Normalize the URL through the scanner before hashing so the same
-        // link always yields the same hash regardless of minor formatting
-        // differences (e.g. trailing slashes). Activation backfills existing
-        // rows through this same path, keeping stored hashes consistent.
-        $normalized = Link_Sentinel_Scanner::normalize_url_for_replacement( (string) $url );
-        return md5( $normalized );
+        // Hash the exact URL: /a and /a/ are different links. If this changes,
+        // activation must rehash the existing rows.
+        return md5( (string) $url );
     }
 
     /**

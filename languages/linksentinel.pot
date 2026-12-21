@@ -1,19 +1,39 @@
 # Copyright (C) 2026 Pragmatic Bear
-# This file is distributed under the same license as the LinkSentinel plugin.
+# This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: LinkSentinel 5.4\n"
+"Project-Id-Version: LinkSentinel - Internal Link and Broken Link Scanner 5.8\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/linksentinel\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-06-11T00:00:00+00:00\n"
+"POT-Creation-Date: 2026-12-21T20:54:18+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"X-Generator: LinkSentinel string extractor\n"
+"X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: linksentinel\n"
 
+#. Plugin Name of the plugin
+#: link-sentinel.php
+msgid "LinkSentinel - Internal Link and Broken Link Scanner"
+msgstr ""
+
+#. Description of the plugin
+#: link-sentinel.php
+msgid "Scan internal links for redirects & breakage. Auto-fix 301/308 permanently redirected links; queue 302/307 and broken links for review. Includes a dashboard with progress indicators, automatic scheduled scans, and CSV export for resolved links."
+msgstr ""
+
+#. Author of the plugin
+#: link-sentinel.php
+#: admin/partials/link-sentinel-admin-display.php:394
+msgid "Pragmatic Bear"
+msgstr ""
+
+#. Author URI of the plugin
+#: link-sentinel.php
+msgid "https://www.pragmaticbear.com"
+msgstr ""
 
 #: admin/class-link-sentinel-admin.php:51
 #: admin/partials/link-sentinel-admin-display.php:42
@@ -30,33 +50,33 @@ msgstr ""
 msgid "LinkSentinel"
 msgstr ""
 
-#: admin/class-link-sentinel-admin.php:100
+#: admin/class-link-sentinel-admin.php:101
 msgid "You do not have permission to access this page."
 msgstr ""
 
-#: admin/class-link-sentinel-admin.php:113
-#: admin/class-link-sentinel-admin.php:196
-#: admin/class-link-sentinel-admin.php:231
-#: admin/class-link-sentinel-admin.php:248
+#: admin/class-link-sentinel-admin.php:114
+#: admin/class-link-sentinel-admin.php:197
+#: admin/class-link-sentinel-admin.php:234
+#: admin/class-link-sentinel-admin.php:252
 #: admin/class-link-sentinel-ajax.php:26
-#: admin/class-link-sentinel-ajax.php:77
-#: admin/class-link-sentinel-ajax.php:156
-#: admin/class-link-sentinel-ajax.php:187
-#: admin/class-link-sentinel-ajax.php:263
-#: admin/class-link-sentinel-ajax.php:310
-#: admin/class-link-sentinel-ajax.php:446
+#: admin/class-link-sentinel-ajax.php:89
+#: admin/class-link-sentinel-ajax.php:174
+#: admin/class-link-sentinel-ajax.php:209
+#: admin/class-link-sentinel-ajax.php:297
+#: admin/class-link-sentinel-ajax.php:347
+#: admin/class-link-sentinel-ajax.php:509
 msgid "Permission denied."
 msgstr ""
 
-#: admin/class-link-sentinel-admin.php:118
+#: admin/class-link-sentinel-admin.php:119
 msgid "Invalid nonce."
 msgstr ""
 
-#: admin/class-link-sentinel-admin.php:274
+#: admin/class-link-sentinel-admin.php:279
 msgid "You do not have permission to access this export."
 msgstr ""
 
-#: admin/class-link-sentinel-admin.php:285
+#: admin/class-link-sentinel-admin.php:290
 msgid "Unable to open output stream for CSV export."
 msgstr ""
 
@@ -64,122 +84,156 @@ msgstr ""
 msgid "A scheduled scan is currently running. Please wait for it to finish."
 msgstr ""
 
-#: admin/class-link-sentinel-ajax.php:42
+#: admin/class-link-sentinel-ajax.php:40
+msgid "A scan is already in progress. Please wait for it to finish."
+msgstr ""
+
+#: admin/class-link-sentinel-ajax.php:50
 msgid "No posts found to scan."
 msgstr ""
 
-#: admin/class-link-sentinel-ajax.php:63
+#. translators: %d: number of items to scan.
+#: admin/class-link-sentinel-ajax.php:73
+#, php-format
 msgid "Starting scan of %d items..."
 msgstr ""
 
-#: admin/class-link-sentinel-ajax.php:87
+#: admin/class-link-sentinel-ajax.php:99
 msgid "Too many requests. Please slow down."
 msgstr ""
 
-#: admin/class-link-sentinel-ajax.php:99
+#: admin/class-link-sentinel-ajax.php:111
 msgid "Invalid scan token."
 msgstr ""
 
-#: admin/class-link-sentinel-ajax.php:103
+#: admin/class-link-sentinel-ajax.php:115
 msgid "No active scan found."
 msgstr ""
 
-#: admin/class-link-sentinel-ajax.php:121
+#: admin/class-link-sentinel-ajax.php:133
 msgid "Scan complete!"
 msgstr ""
 
-#: admin/class-link-sentinel-ajax.php:145
-msgid "Processed %d of %d items (%d%%)..."
+#. translators: 1: number of items processed, 2: total number of items, 3: progress percentage.
+#: admin/class-link-sentinel-ajax.php:159
+#, php-format
+msgid "Processed %1$d of %2$d items (%3$d%%)..."
 msgstr ""
 
-#: admin/class-link-sentinel-ajax.php:161
+#: admin/class-link-sentinel-ajax.php:179
 msgid "No active scan."
 msgstr ""
 
-#: admin/class-link-sentinel-ajax.php:176
+#. translators: %d: progress percentage.
+#: admin/class-link-sentinel-ajax.php:196
+#, php-format
 msgid "Scanning... %d%%"
 msgstr ""
 
-#: admin/class-link-sentinel-ajax.php:192
-#: admin/class-link-sentinel-ajax.php:453
+#: admin/class-link-sentinel-ajax.php:214
+#: admin/class-link-sentinel-ajax.php:516
 msgid "Invalid ID."
 msgstr ""
 
-#: admin/class-link-sentinel-ajax.php:200
-#: admin/class-link-sentinel-ajax.php:471
+#: admin/class-link-sentinel-ajax.php:223
+#: admin/class-link-sentinel-ajax.php:540
 msgid "Record not found."
 msgstr ""
 
-#: admin/class-link-sentinel-ajax.php:204
+#: admin/class-link-sentinel-ajax.php:227
 msgid "No final URL available to resolve."
 msgstr ""
 
-#: admin/class-link-sentinel-ajax.php:209
-#: admin/class-link-sentinel-ajax.php:476
+#: admin/class-link-sentinel-ajax.php:232
+#: admin/class-link-sentinel-ajax.php:545
 msgid "Post not found."
 msgstr ""
 
-#: admin/class-link-sentinel-ajax.php:222
+#: admin/class-link-sentinel-ajax.php:239
+#: admin/class-link-sentinel-ajax.php:553
+msgid "The post could not be saved, possibly because it was just edited. Please try again."
+msgstr ""
+
+#: admin/class-link-sentinel-ajax.php:245
+#: admin/class-link-sentinel-ajax.php:559
+msgid "This post has a link that could not be updated automatically. Please edit the post instead."
+msgstr ""
+
+#: admin/class-link-sentinel-ajax.php:254
 msgid "Manually resolved"
 msgstr ""
 
-#: admin/class-link-sentinel-ajax.php:230
+#: admin/class-link-sentinel-ajax.php:262
 msgid "Link updated successfully."
 msgstr ""
 
-#: admin/class-link-sentinel-ajax.php:236
-#: admin/class-link-sentinel-ajax.php:505
+#: admin/class-link-sentinel-ajax.php:268
+#: admin/class-link-sentinel-ajax.php:583
 msgid "Link already removed from post"
 msgstr ""
 
-#: admin/class-link-sentinel-ajax.php:250
-#: admin/class-link-sentinel-ajax.php:520
+#: admin/class-link-sentinel-ajax.php:284
+#: admin/class-link-sentinel-ajax.php:600
 msgid "The link was already removed or changed in the post. The record has been resolved."
 msgstr ""
 
-#: admin/class-link-sentinel-ajax.php:292
+#: admin/class-link-sentinel-ajax.php:329
 msgid "Table exists and is accessible."
 msgstr ""
 
-#: admin/class-link-sentinel-ajax.php:297
+#: admin/class-link-sentinel-ajax.php:334
 msgid "Table missing. Try deactivating and reactivating the plugin."
 msgstr ""
 
-#: admin/class-link-sentinel-ajax.php:334
+#: admin/class-link-sentinel-ajax.php:380
+msgid "The remaining links could not be updated. Try again, or edit those posts instead."
+msgstr ""
+
+#: admin/class-link-sentinel-ajax.php:384
 msgid "All done! No more pending redirects."
 msgstr ""
 
-#: admin/class-link-sentinel-ajax.php:380
+#: admin/class-link-sentinel-ajax.php:404
+msgid "Post no longer exists"
+msgstr ""
+
+#: admin/class-link-sentinel-ajax.php:435
 msgid "Bulk resolved"
 msgstr ""
 
-#: admin/class-link-sentinel-ajax.php:396
+#: admin/class-link-sentinel-ajax.php:436
 msgid "Link already updated or removed from post"
 msgstr ""
 
-#: admin/class-link-sentinel-ajax.php:436
-msgid "Resolved %d links (%d errors). %d remaining..."
+#. translators: 1: number of links resolved, 2: number of errors, 3: number of links remaining.
+#: admin/class-link-sentinel-ajax.php:468
+#, php-format
+msgid "Resolved %1$d links (%2$d errors). %3$d remaining..."
 msgstr ""
 
-#: admin/class-link-sentinel-ajax.php:457
+#: admin/class-link-sentinel-ajax.php:520
 msgid "Please provide a valid URL."
 msgstr ""
 
-#: admin/class-link-sentinel-ajax.php:463
+#: admin/class-link-sentinel-ajax.php:528
 msgid "Only http and https URLs are allowed."
 msgstr ""
 
-#: admin/class-link-sentinel-ajax.php:491
+#: admin/class-link-sentinel-ajax.php:531
+msgid "Please enter a full http(s) URL or a site-relative path starting with \"/\"."
+msgstr ""
+
+#: admin/class-link-sentinel-ajax.php:569
 msgid "Manually changed"
 msgstr ""
 
-#: admin/class-link-sentinel-ajax.php:499
+#: admin/class-link-sentinel-ajax.php:577
 msgid "Link changed successfully."
 msgstr ""
 
 #: admin/class-link-sentinel-list-tables.php:44
-#: admin/class-link-sentinel-list-tables.php:159
-#: admin/class-link-sentinel-list-tables.php:283
+#: admin/class-link-sentinel-list-tables.php:166
+#: admin/class-link-sentinel-list-tables.php:297
 msgid "Original URL"
 msgstr ""
 
@@ -203,57 +257,59 @@ msgstr ""
 msgid "Date Corrected"
 msgstr ""
 
-#: admin/class-link-sentinel-list-tables.php:81
-#: admin/class-link-sentinel-list-tables.php:176
-#: admin/class-link-sentinel-list-tables.php:300
+#. translators: %d: post ID.
+#: admin/class-link-sentinel-list-tables.php:83
+#: admin/class-link-sentinel-list-tables.php:185
+#: admin/class-link-sentinel-list-tables.php:316
+#, php-format
 msgid "Post #%d"
 msgstr ""
 
-#: admin/class-link-sentinel-list-tables.php:109
+#: admin/class-link-sentinel-list-tables.php:113
 msgid "No resolved items yet."
 msgstr ""
 
-#: admin/class-link-sentinel-list-tables.php:158
-#: admin/class-link-sentinel-list-tables.php:282
+#: admin/class-link-sentinel-list-tables.php:165
+#: admin/class-link-sentinel-list-tables.php:296
 msgid "Post"
 msgstr ""
 
-#: admin/class-link-sentinel-list-tables.php:160
+#: admin/class-link-sentinel-list-tables.php:167
 msgid "Detected URL"
 msgstr ""
 
-#: admin/class-link-sentinel-list-tables.php:161
-#: admin/class-link-sentinel-list-tables.php:285
+#: admin/class-link-sentinel-list-tables.php:168
+#: admin/class-link-sentinel-list-tables.php:299
 msgid "HTTP"
 msgstr ""
 
-#: admin/class-link-sentinel-list-tables.php:162
-#: admin/class-link-sentinel-list-tables.php:286
+#: admin/class-link-sentinel-list-tables.php:169
+#: admin/class-link-sentinel-list-tables.php:300
 msgid "Note"
 msgstr ""
 
-#: admin/class-link-sentinel-list-tables.php:163
-#: admin/class-link-sentinel-list-tables.php:287
+#: admin/class-link-sentinel-list-tables.php:170
+#: admin/class-link-sentinel-list-tables.php:301
 msgid "Date Scanned"
 msgstr ""
 
-#: admin/class-link-sentinel-list-tables.php:196
+#: admin/class-link-sentinel-list-tables.php:207
 msgid "Nothing to review. Great job!"
 msgstr ""
 
-#: admin/class-link-sentinel-list-tables.php:249
+#: admin/class-link-sentinel-list-tables.php:263
 msgid "Resolve Now"
 msgstr ""
 
-#: admin/class-link-sentinel-list-tables.php:284
+#: admin/class-link-sentinel-list-tables.php:298
 msgid "Change Link"
 msgstr ""
 
-#: admin/class-link-sentinel-list-tables.php:320
+#: admin/class-link-sentinel-list-tables.php:338
 msgid "No broken links found."
 msgstr ""
 
-#: admin/class-link-sentinel-list-tables.php:342
+#: admin/class-link-sentinel-list-tables.php:360
 msgid "Change"
 msgstr ""
 
@@ -281,236 +337,234 @@ msgstr ""
 msgid "Scan Now"
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:59
-#: admin/partials/link-sentinel-admin-display.php:86
+#: admin/partials/link-sentinel-admin-display.php:61
+#: admin/partials/link-sentinel-admin-display.php:100
 msgid "Resolved Links"
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:61
+#. translators: %d: number of pending redirects.
+#: admin/partials/link-sentinel-admin-display.php:66
+#, php-format
 msgid "Pending Redirects (%d)"
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:63
+#. translators: %d: number of broken links.
+#: admin/partials/link-sentinel-admin-display.php:74
+#, php-format
 msgid "Broken Links (%d)"
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:64
-#: admin/partials/link-sentinel-admin-display.php:172
+#: admin/partials/link-sentinel-admin-display.php:78
+#: admin/partials/link-sentinel-admin-display.php:190
 msgid "Settings"
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:89
+#: admin/partials/link-sentinel-admin-display.php:103
 msgid "Are you sure you want to clear all resolved links? This action cannot be undone."
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:89
-#: admin/partials/link-sentinel-admin-display.php:124
-#: admin/partials/link-sentinel-admin-display.php:159
+#: admin/partials/link-sentinel-admin-display.php:103
+#: admin/partials/link-sentinel-admin-display.php:140
+#: admin/partials/link-sentinel-admin-display.php:177
 msgid "Clear Table"
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:91
+#: admin/partials/link-sentinel-admin-display.php:105
 msgid "Download CSV"
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:109
+#: admin/partials/link-sentinel-admin-display.php:125
 msgid "Pending redirects cleared."
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:113
+#: admin/partials/link-sentinel-admin-display.php:129
 msgid "Pending Redirects"
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:124
+#: admin/partials/link-sentinel-admin-display.php:140
 msgid "Are you sure you want to clear all pending redirects? This cannot be undone."
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:128
+#: admin/partials/link-sentinel-admin-display.php:144
 msgid "Resolve All"
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:146
+#: admin/partials/link-sentinel-admin-display.php:164
 msgid "Broken links cleared."
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:150
+#: admin/partials/link-sentinel-admin-display.php:168
 msgid "Broken Links"
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:159
+#: admin/partials/link-sentinel-admin-display.php:177
 msgid "Are you sure you want to clear all broken links? This cannot be undone."
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:175
+#: admin/partials/link-sentinel-admin-display.php:194
 msgid "Settings updated."
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:191
+#: admin/partials/link-sentinel-admin-display.php:210
 msgid "Auto-resolve permanent redirects"
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:194
+#: admin/partials/link-sentinel-admin-display.php:213
 msgid "Automatically update links that return a 301 or 308 status when scanning."
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:196
+#: admin/partials/link-sentinel-admin-display.php:215
 msgid "When enabled, permanently redirected links will be updated without requiring manual review."
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:203
+#: admin/partials/link-sentinel-admin-display.php:222
 msgid "Resolve external redirects (slower)"
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:207
+#: admin/partials/link-sentinel-admin-display.php:226
 msgid "Follow and resolve external redirect chains (may be slower and can cause timeouts on some hosts)."
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:209
+#: admin/partials/link-sentinel-admin-display.php:228
 msgid "Enable this if you need to trace redirects that leave your domain. Leave it off to keep scans faster."
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:216
+#: admin/partials/link-sentinel-admin-display.php:235
 msgid "Post types to scan"
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:230
+#: admin/partials/link-sentinel-admin-display.php:249
 msgid "Select which post types should be included in scans. Defaults to posts and pages."
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:237
+#: admin/partials/link-sentinel-admin-display.php:256
 msgid "Automatic Scanning"
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:241
+#: admin/partials/link-sentinel-admin-display.php:260
 msgid "Enable automatic scheduled scans"
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:243
+#: admin/partials/link-sentinel-admin-display.php:262
 msgid "When enabled, scans will run automatically according to the schedule below."
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:250
+#: admin/partials/link-sentinel-admin-display.php:269
 msgid "Scan Frequency"
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:255
+#: admin/partials/link-sentinel-admin-display.php:274
 msgid "Daily"
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:256
+#: admin/partials/link-sentinel-admin-display.php:275
 msgid "Twice Daily"
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:257
+#: admin/partials/link-sentinel-admin-display.php:276
 msgid "Weekly"
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:266
+#: admin/partials/link-sentinel-admin-display.php:285
 msgid "How often automatic scans should run."
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:272
+#: admin/partials/link-sentinel-admin-display.php:291
 msgid "Scan Time"
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:277
+#: admin/partials/link-sentinel-admin-display.php:296
 msgid "What time of day scans should run (24-hour format). Default is 02:00 (2:00 AM)."
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:286
+#. translators: %s: date and time of the next scheduled scan.
+#: admin/partials/link-sentinel-admin-display.php:307
+#, php-format
 msgid "Next scheduled scan: %s"
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:288
+#: admin/partials/link-sentinel-admin-display.php:311
 msgid "Save settings to schedule the next scan."
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:294
+#. translators: %s: site timezone name.
+#: admin/partials/link-sentinel-admin-display.php:319
+#, php-format
 msgid "Times are based on your site timezone: %s"
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:301
+#: admin/partials/link-sentinel-admin-display.php:328
 msgid "Scan Batch Size"
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:307
+#: admin/partials/link-sentinel-admin-display.php:334
 msgid "Number of posts to process in each batch during scans (5-100). Default is 25."
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:314
+#: admin/partials/link-sentinel-admin-display.php:341
 msgid "Resolve All batching"
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:322
+#: admin/partials/link-sentinel-admin-display.php:349
 msgid "Use custom batch size and cooldown for Resolve All"
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:324
+#: admin/partials/link-sentinel-admin-display.php:351
 msgid "When enabled, the values below override the default Resolve All pacing (useful for slow or rate-limited hosts)."
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:328
+#: admin/partials/link-sentinel-admin-display.php:355
 msgid "Links per batch"
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:332
+#: admin/partials/link-sentinel-admin-display.php:359
 msgid "Cooldown (seconds)"
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:339
+#: admin/partials/link-sentinel-admin-display.php:366
 msgid "Example: 50 links with a 120-second cooldown processes 50 redirects, pauses for 2 minutes, then continues automatically. Leave cooldown at 0 for back-to-back batches."
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:347
+#: admin/partials/link-sentinel-admin-display.php:374
 msgid "Clean uninstall"
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:350
+#: admin/partials/link-sentinel-admin-display.php:377
 msgid "Delete all plugin data (including scan history) when uninstalling."
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:352
+#: admin/partials/link-sentinel-admin-display.php:379
 msgid "When enabled, the link monitor table and all scan data will be permanently removed if you delete the plugin. Leave unchecked to preserve historical data."
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:360
+#: admin/partials/link-sentinel-admin-display.php:387
 msgid "Save Settings"
 msgstr ""
 
-#: admin/partials/link-sentinel-admin-display.php:367
-msgid "Pragmatic Bear"
-msgstr ""
-
-#: includes/class-link-sentinel-activator.php:131
+#: includes/class-link-sentinel-activator.php:143
 msgid "Once Weekly"
 msgstr ""
 
-#: includes/class-link-sentinel-scanner.php:822
+#: includes/class-link-sentinel-scanner.php:787
 msgid "External skipped"
 msgstr ""
 
-#: includes/class-link-sentinel-scanner.php:927
+#: includes/class-link-sentinel-scanner.php:882
 msgid "Redirect loop detected"
 msgstr ""
 
-#: includes/class-link-sentinel-scanner.php:960
-msgid "Canonical"
-msgstr ""
-
-#: includes/class-link-sentinel-scanner.php:1214
-#: includes/class-link-sentinel-scanner.php:1223
-msgid "Auto-fixed (Permanent Redirect)"
-msgstr ""
-
-#: includes/class-link-sentinel-scanner.php:1239
+#: includes/class-link-sentinel-scanner.php:1161
 msgid "Permanent Redirect"
 msgstr ""
 
-#: includes/class-link-sentinel-scanner.php:1239
+#: includes/class-link-sentinel-scanner.php:1161
 msgid "Temporary Redirect"
 msgstr ""
 
-#: includes/class-link-sentinel-scanner.php:1258
-#: includes/class-link-sentinel-scanner.php:1267
-msgid "Auto-fixed (Canonicalized)"
+#: includes/class-link-sentinel-scanner.php:1166
+msgid "Redirect has no final destination"
+msgstr ""
+
+#: includes/class-link-sentinel-scanner.php:1179
+msgid "Auto-fixed (Permanent Redirect)"
 msgstr ""
